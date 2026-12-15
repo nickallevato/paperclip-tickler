@@ -5,6 +5,11 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Handled this week.** A folded line at the foot of Needs you counts the
+  decisions you made in the last seven days, across every org — open it to see
+  each one: the task, what you did (in Paperclip's own words), the org, and
+  when, linked to the decision itself. Needs Paperclip v2026.1214.0 or later;
+  on an older Paperclip the line does not appear. (PLI-404)
 - **The docs catch up with 0.23.1–0.23.2.** The README says the toolbar button
   counts what arrived today, and Configuration lists the copy of the last board
   Tickler keeps in your browser. (PLI-375)

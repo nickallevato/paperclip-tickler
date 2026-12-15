@@ -180,6 +180,49 @@ function dropAttentionFor(data: DemoCompanyData, subjectId: string): void {
 }
 
 /**
+ * Write a decision the demo user just made into the company's history, so it
+ * lands in "Handled this week" the way a live decision would on the next read.
+ */
+function recordHandled(
+  data: DemoCompanyData,
+  entry: { sourceKind: "approval" | "issue_thread_interaction"; sourceId: string; issue: Issue | null; title: string; status: string; verb: string; label: string; href: string },
+): void {
+  const now = new Date().toISOString();
+  data.decisionHistory = [
+    {
+      id: `${entry.sourceKind}:${entry.sourceId}`,
+      sourceKind: entry.sourceKind,
+      sourceId: entry.sourceId,
+      issueId: entry.issue?.id ?? null,
+      issueIdentifier: entry.issue?.identifier ?? null,
+      issueTitle: entry.issue?.title ?? null,
+      title: entry.title,
+      outcome: entry.status,
+      label: entry.label,
+      action: { outcome: entry.verb, detail: null },
+      resultOutcome: null,
+      resolvedAt: now,
+      resolvedByUserId: fixture?.session.user?.id ?? null,
+      href: entry.href,
+    },
+    ...data.decisionHistory.filter((item) => item.id !== `${entry.sourceKind}:${entry.sourceId}`),
+  ];
+}
+
+/**
+ * Decision history, as the route pages it: `since` honoured, newest first, one
+ * page. The fixture is far under the page size, so there is never a cursor.
+ */
+function decisionHistoryPage(data: DemoCompanyData, path: string) {
+  const since = new URLSearchParams(path.split("?")[1] ?? "").get("since");
+  const sinceMs = since ? Date.parse(since) : Number.NEGATIVE_INFINITY;
+  const items = data.decisionHistory
+    .filter((item) => Date.parse(item.resolvedAt) >= sinceMs)
+    .sort((a, b) => Date.parse(b.resolvedAt) - Date.parse(a.resolvedAt));
+  return { items, nextCursor: null };
+}
+
+/**
  * Answer one request from the fixture.
  *
  * Reads return the stored slice; writes mutate the in-memory fixture so the
@@ -221,6 +264,7 @@ export function demoRespond(method: string, path: string, body?: unknown): unkno
         case "costs/by-agent": return data.costsByAgent;
         case "timeline": return data.timeline;
         case "sidebar-badges": return data.sidebarBadges;
+        case "attention/history": return decisionHistoryPage(data, path);
       }
     }
     // Decision triage: decide-by / snooze, and archive. Applied to the fixture's
@@ -316,6 +360,17 @@ export function demoRespond(method: string, path: string, body?: unknown): unkno
       }
       const status = rest[2] === "reject" ? "rejected" : "accepted";
       Object.assign(interaction, { status, resolvedAt: new Date().toISOString() });
+      const prefix = fixture.companies.find((c) => c.id === issue.companyId)?.issuePrefix ?? "DEMO";
+      recordHandled(data, {
+        sourceKind: "issue_thread_interaction",
+        sourceId: interaction.id,
+        issue,
+        title: issue.title,
+        status,
+        verb: status === "rejected" ? "changes_requested" : rest[2] === "respond" ? "answered" : "approved",
+        label: status === "rejected" ? "Changes requested" : rest[2] === "respond" ? "Answers recorded" : "Approved",
+        href: `/${prefix}/issues/${issue.identifier ?? issue.id}#interaction-${interaction.id}`,
+      });
       fixture.interactionsByIssue[issue.id] = list.filter(
         (candidate) => candidate.id !== interaction.id,
       );
@@ -341,6 +396,18 @@ export function demoRespond(method: string, path: string, body?: unknown): unkno
         updatedAt: new Date().toISOString(),
       });
       dropAttentionFor(data, approval.id);
+      const prefix = fixture.companies.find((c) => c.id === approval.companyId)?.issuePrefix ?? "DEMO";
+      const payload = (approval.payload ?? {}) as { title?: unknown; summary?: unknown };
+      recordHandled(data, {
+        sourceKind: "approval",
+        sourceId: approval.id,
+        issue: null,
+        title: typeof payload.title === "string" ? payload.title : typeof payload.summary === "string" ? payload.summary : "Approval",
+        status: action === "approve" ? "approved" : "rejected",
+        verb: action === "approve" ? "approved" : "rejected",
+        label: action === "approve" ? "Approved" : "Rejected",
+        href: `/${prefix}/approvals/${approval.id}`,
+      });
       data.dashboard = {
         ...data.dashboard,
         pendingApprovals: Math.max(0, data.dashboard.pendingApprovals - 1),

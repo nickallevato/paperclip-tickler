@@ -13,6 +13,7 @@ import type {
   WorkTimelineResult,
 } from "@paperclipai/shared";
 import type { HeartbeatRunUsageRow, LiveRunForIssue } from "../host/api";
+import type { TicklerDecisionHistoryItem } from "../lib/handled";
 
 /**
  * Everything one company's panes need, mirroring the eight queries in
@@ -34,6 +35,12 @@ export interface DemoCompanyData {
   costsByAgent: CostByAgent[];
   timeline: WorkTimelineResult;
   sidebarBadges: SidebarBadges;
+  /**
+   * What `attention/history?scope=mine` answers, newest first: the person's
+   * own decisions plus the ones that were only *for* them, and one older than
+   * the week, so the strip's narrowing and the router's `since` both show.
+   */
+  decisionHistory: TicklerDecisionHistoryItem[];
 }
 
 export interface DemoFixture {

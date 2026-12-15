@@ -63,6 +63,10 @@ export const queryKeys = {
     company: (companyId: string) => ["tickler", "company", companyId] as const,
     timeline: (companyId: string) => ["tickler", "timeline", companyId] as const,
     briefingIssues: (companyId: string) => ["tickler", "briefing-issues", companyId] as const,
+    // Under the "tickler" root on purpose: a company's `invalidate()` after an
+    // approve or answer refetches it, so what you just decided shows up in
+    // "Handled this week" without waiting for the slow poll.
+    handled: (companyId: string) => ["tickler", "handled", companyId] as const,
   },
   auth: {
     session: ["auth", "session"] as const,

@@ -664,6 +664,7 @@ export function TicklerQueue({
   companiesById,
   nowMs,
   onActed,
+  handled,
   footer,
   filterCompany,
   onClearFilter,
@@ -686,6 +687,8 @@ export function TicklerQueue({
   companiesById: Record<string, Company | undefined>;
   nowMs: number;
   onActed: (companyId: string) => void;
+  /** The "Handled this week" strip, under the groups and above the footer. */
+  handled?: ReactNode;
   /** Rendered at the bottom of the rail — the "since you last looked" line. */
   footer?: ReactNode;
   /** When set, the rail shows only this company's items and says so. */
@@ -919,6 +922,7 @@ export function TicklerQueue({
         )}
       </div>
 
+      {handled}
       {footer && <div className="border-t px-3 py-2">{footer}</div>}
     </aside>
   );
