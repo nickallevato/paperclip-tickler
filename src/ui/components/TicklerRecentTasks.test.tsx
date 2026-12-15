@@ -318,6 +318,61 @@ describe("TicklerRecentTasks", () => {
     expect(row.textContent).not.toContain("system");
   });
 
+  // Paperclip v2026.1214.0+ says which startup step a run is on; before its
+  // agent's first turn the row was a bare live dot and a clock.
+  it("names the startup step beside the clock while a run is starting", () => {
+    render(
+      tasks([
+        {
+          key: "c1:i-1",
+          company,
+          issue: issue(),
+          run: run({ startedAt: at(1), currentStatusMessage: null, startupStage: "preparing_workspace" }),
+          phase: "working",
+          atMs: NOW - 60_000,
+        },
+      ]),
+    );
+    const row = container.querySelector('[data-recent-task="working"]')!;
+    expect(row.textContent).toContain("Write the quarterly report");
+    expect(row.textContent).toContain("preparing workspace · 1m");
+  });
+
+  it("puts the startup step in the title of a run with no ticket, and not twice", () => {
+    render(
+      tasks([
+        {
+          key: "r1",
+          company,
+          issue: undefined,
+          run: run({ startedAt: at(1), currentStatusMessage: null, startupStage: "connecting_tools" }),
+          phase: "working",
+          atMs: NOW - 60_000,
+        },
+      ]),
+    );
+    const row = container.querySelector('[data-recent-task="working"]')!;
+    expect(row.textContent).toContain("Quill · Starting · connecting tools");
+    expect(row.textContent).not.toContain("connecting tools · 1m");
+  });
+
+  it("keeps the bare clock when the host sends no startup step", () => {
+    render(
+      tasks([
+        {
+          key: "c1:i-1",
+          company,
+          issue: issue(),
+          run: run({ startedAt: at(1), currentStatusMessage: null }),
+          phase: "working",
+          atMs: NOW - 60_000,
+        },
+      ]),
+    );
+    const row = container.querySelector('[data-recent-task="working"]')!;
+    expect(row.textContent).toMatch(/Write the quarterly report1m$/);
+  });
+
   it("never shows the wake's plumbing when a queued run's ticket has not loaded", () => {
     render(
       tasks([
