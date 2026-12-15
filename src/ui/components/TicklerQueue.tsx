@@ -58,6 +58,8 @@ import {
   TicklerInteractionActions,
   hasInlineInteraction,
 } from "./TicklerInteractionActions";
+import { isClaimable } from "../lib/audience";
+import { TicklerClaimButton } from "./TicklerClaimButton";
 import { TicklerInterruptionChip } from "./TicklerInterruptionChip";
 import { TicklerKindGlyph } from "./TicklerKindGlyph";
 import { TicklerListControls } from "./TicklerListControls";
@@ -96,6 +98,11 @@ const LANE_HINT: Partial<Record<TicklerDecideLane, string>> = {
   snoozed: "hidden until they wake",
 };
 const BODY = "text-[length:var(--tickler-fs-body,14px)] leading-[1.45]";
+/** Under the Unassigned and Company headings: why they are not counted. */
+const AUDIENCE_HINT: Record<"unassigned" | "company", string> = {
+  unassigned: "nobody owns these yet — not counted",
+  company: "company-wide alerts — not counted",
+};
 
 /** What to call an attention kind on a one-line row. */
 const KIND_LABELS: Partial<Record<string, string>> = {
@@ -452,6 +459,13 @@ export function TicklerQueueItemRow({
           label={attentionActionLabel(item.item)}
         />
       );
+      if (isClaimable(item.item))
+        actions = (
+          <>
+            <TicklerClaimButton companyId={company.id} item={item.item} onClaimed={onActed} />
+            {actions}
+          </>
+        );
       break;
     }
     case "heartbeat": {
@@ -831,7 +845,7 @@ export function TicklerQueue({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {groups.length === 0 ? (
+        {!groups.some((group) => !group.audience) && (
           <p
             className={cn("px-3 py-6 text-center text-muted-foreground", BODY)}
           >
@@ -841,82 +855,84 @@ export function TicklerQueue({
                 ? `Nothing from ${filterCompany.name} needs you.`
                 : "Nothing needs you right now."}
           </p>
-        ) : (
-          groups.map((group) => {
-            const open = isOpen(group);
-            return (
-              <section
-                key={group.key}
-                data-queue-group={group.key}
-                data-open={open}
+        )}
+        {groups.map((group) => {
+          const open = isOpen(group);
+          return (
+            <section
+              key={group.key}
+              data-queue-group={group.key}
+              data-open={open}
+            >
+              <button
+                type="button"
+                aria-expanded={open}
+                title={
+                  open ? `Collapse ${group.label}` : `Expand ${group.label}`
+                }
+                onClick={() => toggle(group)}
+                className={cn(
+                  "flex w-full items-center gap-2 px-3 pb-1 pt-3 text-left hover:bg-muted/30",
+                  MICRO,
+                  (group.bucket === "later" || group.audience) && "border-t",
+                )}
               >
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  title={
-                    open ? `Collapse ${group.label}` : `Expand ${group.label}`
-                  }
-                  onClick={() => toggle(group)}
+                {open ? (
+                  <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+                ) : (
+                  <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+                )}
+                {group.company && (
+                  <CompanyPatternIcon
+                    companyName={group.company.name}
+                    logoUrl={group.company.logoUrl}
+                    className="size-4 shrink-0 rounded text-[7px]"
+                  />
+                )}
+                <span
                   className={cn(
-                    "flex w-full items-center gap-2 px-3 pb-1 pt-3 text-left hover:bg-muted/30",
-                    MICRO,
-                    group.bucket === "later" && "border-t",
+                    "font-semibold uppercase tracking-(--tracking-label) text-muted-foreground",
+                    group.lane === "today" && "text-tickler-alarm",
+                    group.lane === "unsorted" && "text-tickler-wait",
                   )}
                 >
-                  {open ? (
-                    <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
-                  )}
-                  {group.company && (
-                    <CompanyPatternIcon
-                      companyName={group.company.name}
-                      logoUrl={group.company.logoUrl}
-                      className="size-4 shrink-0 rounded text-[7px]"
-                    />
-                  )}
-                  <span
-                    className={cn(
-                      "font-semibold uppercase tracking-(--tracking-label) text-muted-foreground",
-                      group.lane === "today" && "text-tickler-alarm",
-                      group.lane === "unsorted" && "text-tickler-wait",
-                    )}
-                  >
-                    {group.label}
-                  </span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {group.bucket === "later"
-                      ? `${group.items.length} low-priority notice${group.items.length === 1 ? "" : "s"}`
-                      : group.items.length}
-                  </span>
-                  {group.lane && LANE_HINT[group.lane] && (
-                    <span className="truncate text-muted-foreground/70">{LANE_HINT[group.lane]}</span>
-                  )}
-                </button>
-                {open && (
-                  <ul className="flex flex-col">
-                    {group.items.map((item) => {
-                      const company = companiesById[item.companyId];
-                      if (!company) return null;
-                      return (
-                        <TicklerQueueItemRow
-                          key={item.id}
-                          item={item}
-                          company={company}
-                          nowMs={nowMs}
-                          onActed={() => onActed(company.id)}
-                          lane={group.lane}
-                          onTriage={onTriage ? (action) => onTriage(item, action) : undefined}
-                          triageBusy={Boolean(triageBusy[item.id])}
-                        />
-                      );
-                    })}
-                  </ul>
+                  {group.label}
+                </span>
+                <span className="tabular-nums text-muted-foreground">
+                  {group.bucket === "later"
+                    ? `${group.items.length} low-priority notice${group.items.length === 1 ? "" : "s"}`
+                    : group.items.length}
+                </span>
+                {group.lane && LANE_HINT[group.lane] && (
+                  <span className="truncate text-muted-foreground/70">{LANE_HINT[group.lane]}</span>
                 )}
-              </section>
-            );
-          })
-        )}
+                {group.audience && (
+                  <span className="truncate text-muted-foreground/70">{AUDIENCE_HINT[group.audience]}</span>
+                )}
+              </button>
+              {open && (
+                <ul className="flex flex-col">
+                  {group.items.map((item) => {
+                    const company = companiesById[item.companyId];
+                    if (!company) return null;
+                    return (
+                      <TicklerQueueItemRow
+                        key={item.id}
+                        item={item}
+                        company={company}
+                        nowMs={nowMs}
+                        onActed={() => onActed(company.id)}
+                        lane={group.lane}
+                        onTriage={onTriage ? (action) => onTriage(item, action) : undefined}
+                        triageBusy={Boolean(triageBusy[item.id])}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </div>
 
       {footer && <div className="border-t px-3 py-2">{footer}</div>}

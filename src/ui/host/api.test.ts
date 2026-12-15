@@ -104,6 +104,12 @@ describe("host/api", () => {
       expect(lastCall()[1].body).toBe(JSON.stringify({ version: "0.7.1" }));
     });
 
+    it("claims an Unassigned item by its source identity", async () => {
+      await attentionApi.claim("c1", "issue_thread_interaction", "int 1");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention/issue_thread_interaction/int%201/claim");
+      expect(lastCall()[1].method).toBe("POST");
+    });
+
     it("adds includeDismissed only when requested", async () => {
       await attentionApi.list("c1", { includeDismissed: true });
       expect(lastCall()[0]).toBe("/api/companies/c1/attention?includeDismissed=true");

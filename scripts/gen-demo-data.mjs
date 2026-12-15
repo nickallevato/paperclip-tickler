@@ -478,7 +478,10 @@ function buildApprovals(key) {
 }
 
 /**
- * Attention rows — [sourceKind, severity, whyNow, issueIndex|null, at].
+ * Attention rows — [sourceKind, severity, whyNow, issueIndex|null, at, audience?].
+ *
+ * `audience` is the 1214 placement: omitted means the demo user's own (For
+ * you); "pool" is Unassigned and "company" is Company.
  *
  * These drive the Need-you columns, the queue buckets and pane health, so the
  * mix per company is chosen rather than random: Initech carries the criticals
@@ -486,7 +489,9 @@ function buildApprovals(key) {
  */
 const ATTENTION = {
   acme: [
-    ["issue_thread_interaction", "high", "Cleo asked which retention window to apply before backfilling.", 0, "-6m"],
+    // Nobody owns it yet (Paperclip v2026.1214.0+): listed under Unassigned
+    // with a Claim button, and not counted in Need-you.
+    ["issue_thread_interaction", "high", "Cleo asked which retention window to apply before backfilling.", 0, "-6m", "pool"],
     ["blocker_attention", "critical", "Pickers drop routes on scanner reconnect — blocked for 3 days.", 1, "-22m"],
     ["review", "medium", "Pick path regression harness is waiting on review.", 12, "-35m"],
     ["decision", "medium", "Telemetry retention policy needs a decision to unblock two tickets.", 13, "-9h"],
@@ -505,7 +510,8 @@ const ATTENTION = {
     ["approval", "high", "CEO strategy change is waiting on board approval.", null, "-5h"],
     ["blocker_attention", "critical", "Multi-currency reconciliation drift is blocking the close.", 0, "-31m"],
     ["issue_thread_interaction", "critical", "Quill needs sign-off before shipping the retry idempotency fix.", 1, "-4m"],
-    ["agent_error_alert", "high", "Prim's adapter login expired — no work is moving on the ledger.", null, "-2h"],
+    // A company-wide alert (1214+): listed under Company, not counted.
+    ["agent_error_alert", "high", "Prim's adapter login expired — no work is moving on the ledger.", null, "-2h", "company"],
     ["failed_run", "high", "Settlement parser failed 4 times in a row.", 2, "-17m"],
     ["decision", "medium", "Ledger partitioning strategy is still undecided.", 8, "-12h"],
   ],
@@ -520,7 +526,11 @@ function buildAttention(key, prefix) {
   let approvalCursor = 0;
   let interactionCursor = 0;
   const items = (ATTENTION[key] ?? []).map((row, i) => {
-    const [sourceKind, severity, whyNow, issueIdx, at] = row;
+    const [sourceKind, severity, whyNow, issueIdx, at, audienceKind] = row;
+    const audience =
+      audienceKind === "pool" || audienceKind === "company"
+        ? { kind: audienceKind, userId: null, reason: "none" }
+        : { kind: "user", userId: id("user", "demo"), reason: "addressee" };
     const relatedIssue =
       issueIdx === null
         ? null
@@ -602,6 +612,7 @@ function buildAttention(key, prefix) {
       snoozedUntil: triageFor(subject.title).snoozedUntil,
       detail: null,
       trainingExampleId: null,
+      audience,
     };
   });
 
@@ -614,7 +625,8 @@ function buildAttention(key, prefix) {
     companyId: companyId(key),
     generatedAt: t("0"),
     totalCount: items.length,
-    deskBadgeCount: items.filter((item) => item.severity === "critical" || item.severity === "high").length,
+    // The host's badge: what is for you (1214+).
+    deskBadgeCount: items.filter((item) => item.audience.kind === "user").length,
     nextCursor: null,
     countsBySourceKind,
     items,

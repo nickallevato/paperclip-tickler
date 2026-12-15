@@ -5,6 +5,15 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Need-you counts what is for you, and matches Paperclip's badge.** On
+  Paperclip v2026.1214.0 or later, every item says who it is for. Need-you,
+  the board's columns and the toolbar count now include only items addressed
+  to you, as Paperclip's sidebar badge does. Items nobody owns yet sit in a
+  folded **Unassigned** group under the queue, where an agent's question has a
+  **Claim** button that makes it yours. Company-wide alerts sit in a folded
+  **Company** group. Neither group is counted, but Company alerts still turn
+  an org red and still raise alerts. Items addressed to someone else are no
+  longer listed. On an older Paperclip nothing changes. (PLI-404)
 - **The docs catch up with 0.23.1–0.23.2.** The README says the toolbar button
   counts what arrived today, and Configuration lists the copy of the last board
   Tickler keeps in your browser. (PLI-375)

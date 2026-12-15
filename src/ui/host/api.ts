@@ -169,6 +169,18 @@ export const attentionApi = {
     api.get<AttentionFeed>(
       `/companies/${companyId}/attention${options.includeDismissed ? "?includeDismissed=true" : ""}`,
     ),
+  /**
+   * Claim an Unassigned item: you become its addressee, so it moves to your
+   * For you and leaves everyone else's pool (Paperclip v2026.1214.0+, the
+   * call the host's Decisions page makes). Board users only; it changes where
+   * the item shows, never who may answer it. Only claimable items
+   * (lib/audience `isClaimable`) are offered it.
+   */
+  claim: (companyId: string, sourceKind: string, sourceId: string) =>
+    api.post<{ sourceKind: string; sourceId: string; claimedByUserId: string; alreadyClaimed: boolean }>(
+      `/companies/${encodeURIComponent(companyId)}/attention/${encodeURIComponent(sourceKind)}/${encodeURIComponent(sourceId)}/claim`,
+      {},
+    ),
 };
 
 /**
