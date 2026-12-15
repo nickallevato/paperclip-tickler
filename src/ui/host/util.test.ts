@@ -50,6 +50,12 @@ describe("host/util", () => {
       expect(toCompanyRelativePath("/ACME/issues?tab=all#top")).toBe("/issues?tab=all#top");
     });
 
+    it("strips the prefix from board roots Paperclip added by v2026.1214.0", () => {
+      expect(toCompanyRelativePath("/ACME/responsibilities")).toBe("/responsibilities");
+      expect(toCompanyRelativePath("/ACME/cases/12")).toBe("/cases/12");
+      expect(toCompanyRelativePath("/ACME/status")).toBe("/status");
+    });
+
     it("does not strip the first segment of a global route", () => {
       expect(toCompanyRelativePath("/instance/settings")).toBe("/instance/settings");
     });
