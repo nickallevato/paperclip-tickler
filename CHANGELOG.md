@@ -5,6 +5,11 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **An org with more than 50 open items shows all of them.** Since Paperclip
+  v2026.1001.0 the attention feed sends 50 items at a time, and Tickler only
+  read the first 50. Everything after that was missing from the queue, from
+  Need-you, from the toolbar's Today count and from alerts. Tickler now asks
+  for the whole feed in one request, as Paperclip's own pages do. (PLI-404)
 - **The docs catch up with 0.23.1–0.23.2.** The README says the toolbar button
   counts what arrived today, and Configuration lists the copy of the last board
   Tickler keeps in your browser. (PLI-375)
