@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.23.3
+
 - **Links to Paperclip's newer pages keep their company.** Paperclip
   v2026.1214.0 added Responsibilities, Cases and Status pages; a Tickler link
   to one of them now gets the company prefix like any other board page. The
