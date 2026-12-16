@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.23.4
+
 - **An org with more than 50 open items shows all of them.** Since Paperclip
   v2026.1001.0 the attention feed sends 50 items at a time, and Tickler only
   read the first 50. Everything after that was missing from the queue, from
