@@ -10,6 +10,15 @@ Short-form. The reader-facing write-up for each version is in
   read the first 50. Everything after that was missing from the queue, from
   Need-you, from the toolbar's Today count and from alerts. Tickler now asks
   for the whole feed in one request, as Paperclip's own pages do. (PLI-404)
+
+## 0.23.3
+
+- **Links to Paperclip's newer pages keep their company.** Paperclip
+  v2026.1214.0 added Responsibilities, Cases and Status pages; a Tickler link
+  to one of them now gets the company prefix like any other board page. The
+  task status glyphs and badges are copied again from 1214 as well, so a task
+  Paperclip shows as **Monitoring** gets the same clock icon in Tickler. CI now
+  builds against v2026.1214.0. (PLI-404)
 - **The docs catch up with 0.23.1–0.23.2.** The README says the toolbar button
   counts what arrived today, and Configuration lists the copy of the last board
   Tickler keeps in your browser. (PLI-375)
