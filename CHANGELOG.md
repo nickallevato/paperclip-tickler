@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.24.2
+
 - **The Decision pill is violet, not yellow.** It used the waiting ochre,
   which made a task that only needs your answer look stalled. It now has its
   own muted violet, the same family Paperclip uses for tasks in review.
