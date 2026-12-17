@@ -1,4 +1,5 @@
 import type { AttentionFeed } from "@paperclipai/shared";
+import { isForViewer } from "./audience";
 import { epochMs, isDecideOverdue, isSnoozed, queueItemAge } from "./queue";
 
 /**
@@ -43,17 +44,24 @@ export interface TicklerTodayCount {
  * other dismissed item. `overdue` counts every such row whose decide-by date
  * has passed, whenever it arrived, so red still means something is late.
  *
- * Not counted: agent alerts and routines, which the chip includes but the
+ * Not counted: Unassigned and Company items and items for other people, as
+ * in Need-you; agent alerts and routines, which the chip includes but the
  * feed does not carry. Not applied: the page's pruning of questions on
  * closed issues and of dismissed questions, which needs each org's issue list
  * and thread lookups — when it matters the badge counts one more than the
  * chip, the safe direction for a reminder to err in.
  */
-export function countToolbarToday(feeds: ReadonlyArray<AttentionFeed>, nowMs: number): TicklerTodayCount {
+export function countToolbarToday(
+  feeds: ReadonlyArray<AttentionFeed>,
+  nowMs: number,
+  /** The signed-in user: like Need-you, only items for them count (lib/audience). */
+  viewerId?: string | null,
+): TicklerTodayCount {
   const count: TicklerTodayCount = { today: 0, overdue: 0 };
   for (const feed of feeds) {
     for (const item of feed.items) {
       if (item.dismissal && item.sourceKind !== "approval") continue;
+      if (!isForViewer(item, viewerId)) continue;
       const row = {
         triage: { sourceKind: item.sourceKind, sourceId: item.subject.id },
         decideBy: item.decideBy ?? null,

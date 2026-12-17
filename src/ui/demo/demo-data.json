@@ -1170,7 +1170,7 @@
         "companyId": "demo-company-acme",
         "generatedAt": "@t:0",
         "totalCount": 5,
-        "deskBadgeCount": 2,
+        "deskBadgeCount": 4,
         "nextCursor": null,
         "countsBySourceKind": {
           "issue_thread_interaction": 1,
@@ -1234,7 +1234,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "pool",
+              "userId": null,
+              "reason": "none"
+            }
           },
           {
             "id": "demo-attention-acme-1",
@@ -1286,7 +1291,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-acme-2",
@@ -1338,7 +1348,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-acme-3",
@@ -1390,7 +1405,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-acme-4",
@@ -1442,7 +1462,12 @@
             "decideByAttribution": null,
             "snoozedUntil": "@t:+18h",
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           }
         ]
       },
@@ -2448,7 +2473,7 @@
         "companyId": "demo-company-globex",
         "generatedAt": "@t:0",
         "totalCount": 5,
-        "deskBadgeCount": 3,
+        "deskBadgeCount": 5,
         "nextCursor": null,
         "countsBySourceKind": {
           "approval": 1,
@@ -2499,7 +2524,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-globex-1",
@@ -2555,7 +2585,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-globex-2",
@@ -2611,7 +2646,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-globex-3",
@@ -2663,7 +2703,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-globex-4",
@@ -2715,7 +2760,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           }
         ]
       },
@@ -3823,7 +3873,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-initech-1",
@@ -3867,7 +3922,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-initech-2",
@@ -3919,7 +3979,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-initech-3",
@@ -3975,7 +4040,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-initech-4",
@@ -4019,7 +4089,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "company",
+              "userId": null,
+              "reason": "none"
+            }
           },
           {
             "id": "demo-attention-initech-5",
@@ -4071,7 +4146,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           },
           {
             "id": "demo-attention-initech-6",
@@ -4123,7 +4203,12 @@
             "decideByAttribution": null,
             "snoozedUntil": null,
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           }
         ]
       },
@@ -4676,7 +4761,7 @@
         "companyId": "demo-company-umbra",
         "generatedAt": "@t:0",
         "totalCount": 1,
-        "deskBadgeCount": 0,
+        "deskBadgeCount": 1,
         "nextCursor": null,
         "countsBySourceKind": {
           "review": 1
@@ -4732,7 +4817,12 @@
             "decideByAttribution": null,
             "snoozedUntil": "@t:+72h",
             "detail": null,
-            "trainingExampleId": null
+            "trainingExampleId": null,
+            "audience": {
+              "kind": "user",
+              "userId": "demo-user-demo",
+              "reason": "addressee"
+            }
           }
         ]
       },

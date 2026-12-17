@@ -252,6 +252,18 @@ export function demoRespond(method: string, path: string, body?: unknown): unkno
         return { archived: true };
       }
     }
+    // .../attention/:sourceKind/:sourceId/claim — the item becomes the demo
+    // user's, so it moves from Unassigned into the lanes as it would live.
+    if (verb === "POST" && rest[0] === "attention" && rest[1] && rest[2] && rest[3] === "claim") {
+      const userId = fixture.session.user?.id ?? null;
+      const items = data.attention.items.map((item) =>
+        item.sourceKind === rest[1] && item.subject.id === rest[2]
+          ? { ...item, audience: { kind: "user" as const, userId, reason: "addressee" as const } }
+          : item,
+      );
+      data.attention = { ...data.attention, items };
+      return { sourceKind: rest[1], sourceId: rest[2], claimedByUserId: userId, alreadyClaimed: false };
+    }
     // Issue creation is the only write scoped to a company; it is accepted so
     // a demo can show the flow, but the new row is local to this page load.
     if (verb === "POST" && rest.join("/") === "issues") {

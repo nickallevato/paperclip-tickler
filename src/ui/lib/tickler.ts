@@ -13,6 +13,7 @@ import type {
   Project,
   RoutineListItem,
 } from "@paperclipai/shared";
+import { approvalsForViewer, isForViewer } from "./audience";
 
 export type TicklerHealth = "red" | "amber" | "green";
 
@@ -161,10 +162,14 @@ export interface TicklerNeedsBreakdown {
   other: number;
 }
 
-export function deriveNeedsBreakdown(attention: AttentionFeed | undefined): TicklerNeedsBreakdown {
+export function deriveNeedsBreakdown(
+  attention: AttentionFeed | undefined,
+  /** The signed-in user: only items for them count (see lib/audience). */
+  viewerId?: string | null,
+): TicklerNeedsBreakdown {
   const breakdown: TicklerNeedsBreakdown = { questions: 0, blocked: 0, review: 0, decisions: 0, other: 0 };
   for (const item of attention?.items ?? []) {
-    if (item.dismissal) continue;
+    if (item.dismissal || !isForViewer(item, viewerId)) continue;
     switch (item.sourceKind) {
       case "approval":
         break;
@@ -351,6 +356,13 @@ export function deriveActionable(data: {
    * deriveUserInterruptions. Each counts as high: no work moves on it.
    */
   interrupted?: number;
+  /**
+   * The signed-in user. The count is what is *for you* — the host's For you
+   * view and sidebar badge — so Unassigned, Company and other people's items
+   * are left out of it (lib/audience). They still make a company hot: a
+   * critical Company alert is exactly what the row order is for.
+   */
+  viewerId?: string | null;
 }): TicklerActionable {
   const undismissedAttention = (data.attention?.items ?? []).filter((item) => !item.dismissal);
   const interrupted = data.interrupted ?? 0;
@@ -359,8 +371,11 @@ export function deriveActionable(data: {
   // The attention feed emits one item per pending approval — those are
   // already counted via `approvals`, so exclude them here or every approval
   // counts twice. (Severity still contributes to criticalOrHigh above.)
-  const nonApprovalAttention = undismissedAttention.filter((item) => item.sourceKind !== "approval");
-  const count = data.approvals.length + nonApprovalAttention.length + (data.ceoOverdue ? 1 : 0) + interrupted;
+  const nonApprovalAttention = undismissedAttention.filter(
+    (item) => item.sourceKind !== "approval" && isForViewer(item, data.viewerId),
+  );
+  const approvals = approvalsForViewer(data.approvals, data.attention, data.viewerId);
+  const count = approvals.length + nonApprovalAttention.length + (data.ceoOverdue ? 1 : 0) + interrupted;
   return { criticalOrHigh, count };
 }
 

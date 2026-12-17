@@ -65,7 +65,13 @@ export function TicklerCompanySlot({
   const data = useTicklerCompanyData(company.id);
   const ceoOverdue = deriveCeoHeartbeat(selectCeo(data.agents), Date.now()).state === "overdue";
   const interrupted = deriveUserInterruptions(data.issues, data.attention).length;
-  const actionable = deriveActionable({ approvals: data.approvals, attention: data.attention, ceoOverdue, interrupted });
+  const actionable = deriveActionable({
+    approvals: data.approvals,
+    attention: data.attention,
+    ceoOverdue,
+    interrupted,
+    viewerId: data.viewerId,
+  });
 
   // An unavailable company must alert as red too (never alert an unreachable
   // company as healthy).
