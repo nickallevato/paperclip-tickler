@@ -36,6 +36,7 @@ const showDiff = process.argv.includes("--diff");
 /** Tickler copy → upstream original, relative to the Paperclip checkout. */
 const VENDORED = {
   "src/ui/host/status-colors.ts": "ui/src/lib/status-colors.ts",
+  "src/ui/host/task-status-presentation.ts": "ui/src/lib/task-status-presentation.ts",
   "src/ui/host/ui-kit/CompanyPatternIcon.tsx": "ui/src/components/CompanyPatternIcon.tsx",
   "src/ui/host/ui-kit/StatusBadge.tsx": "ui/src/components/StatusBadge.tsx",
   "src/ui/host/ui-kit/StatusGlyph.tsx": "ui/src/components/StatusGlyph.tsx",

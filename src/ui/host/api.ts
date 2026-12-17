@@ -165,10 +165,19 @@ export const sidebarBadgesApi = {
 };
 
 export const attentionApi = {
-  list: (companyId: string, options: { includeDismissed?: boolean } = {}) =>
-    api.get<AttentionFeed>(
-      `/companies/${companyId}/attention${options.includeDismissed ? "?includeDismissed=true" : ""}`,
-    ),
+  /**
+   * The whole feed in one response. Since Paperclip v2026.1001.0 the route
+   * pages its items 50 at a time unless asked for `all`, and Tickler never
+   * followed `nextCursor`, so an org with more than 50 open items lost the
+   * rest from the queue and every count. `all=true` is how the host's own
+   * pages ask for the unpaged feed; open decisions are still capped at 500
+   * on the server. Older hosts ignore the parameter and were unpaged anyway.
+   */
+  list: (companyId: string, options: { includeDismissed?: boolean } = {}) => {
+    const params = new URLSearchParams({ all: "true" });
+    if (options.includeDismissed) params.set("includeDismissed", "true");
+    return api.get<AttentionFeed>(`/companies/${companyId}/attention?${params.toString()}`);
+  },
   /**
    * Claim an Unassigned item: you become its addressee, so it moves to your
    * For you and leaves everyone else's pool (Paperclip v2026.1214.0+, the

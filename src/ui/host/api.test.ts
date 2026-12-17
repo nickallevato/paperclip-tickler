@@ -86,7 +86,7 @@ describe("host/api", () => {
       expect(lastCall()[0]).toBe("/api/companies/c1/sidebar-badges");
 
       await attentionApi.list("c1");
-      expect(lastCall()[0]).toBe("/api/companies/c1/attention");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention?all=true");
     });
 
     it("addresses Tickler's own plugin record by its key", async () => {
@@ -112,7 +112,16 @@ describe("host/api", () => {
 
     it("adds includeDismissed only when requested", async () => {
       await attentionApi.list("c1", { includeDismissed: true });
-      expect(lastCall()[0]).toBe("/api/companies/c1/attention?includeDismissed=true");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention?all=true&includeDismissed=true");
+    });
+
+    it("asks for the whole attention feed, not the host's first page of 50", async () => {
+      await attentionApi.list("c1");
+      const url = new URL(lastCall()[0], "http://host");
+      expect(url.searchParams.get("all")).toBe("true");
+      // `all` cannot be combined with paging on the server, so neither is sent.
+      expect(url.searchParams.has("limit")).toBe(false);
+      expect(url.searchParams.has("cursor")).toBe(false);
     });
 
     it("encodes the approvals status filter", async () => {
