@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.24.3
+
 - **The update button waits out npm instead of failing with `ETARGET`.**
   Right after a release, npm can serve the new version's download before its
   version list names it, and the host's npm cache keeps the old list for a few
