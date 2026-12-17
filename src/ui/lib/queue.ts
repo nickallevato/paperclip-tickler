@@ -407,6 +407,10 @@ export function queueItemKind(item: TicklerQueueItem): TicklerQueueKind {
     case "routine":
       return "routines";
     case "interruption":
+      // A task waiting on your answer or approval is a decision, grouped with
+      // the questions and approvals it is, not with the broken runs.
+      if (item.interruption.decision === "question") return "questions";
+      if (item.interruption.decision === "approval") return "approvals";
       return "interrupted";
     default: {
       const source = item.item.sourceKind;
