@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.24.1
+
 - **A task waiting on your decision says Decision, not "Interrupted ·
   resume".** Newer Paperclip marks a task whose agent asked you a question as
   waiting on you with a `question` action, which Tickler did not know and
