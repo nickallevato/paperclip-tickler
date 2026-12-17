@@ -31,6 +31,10 @@
  *   ok    — finished well: runs that succeeded, work that is moving. Kept
  *           quieter than wait and alarm so a healthy board stays grey-green.
  *   wait  — waiting on you, on a runner, or on a clock.
+ *   decide — waiting only on your answer or approval: nothing is broken, a
+ *           call is yours to make. Muted violet, the same family as the
+ *           host's in_review violet (awaiting a person's judgment), so it
+ *           never reads as the ochre of a stall (PLI-412).
  *   alarm — broken: agent errors, unreachable companies, expired decisions.
  *
  * The company brand accent stays the only saturated thing on the board and
@@ -40,6 +44,7 @@
   --tickler-live: var(--status-task-icon-in_progress, #2563eb);
   --tickler-ok: #5f8a6e;
   --tickler-wait: #9c8340;
+  --tickler-decide: #6e5a9a;
   --tickler-alarm: #a1564e;
   /* Where a routine's colour rests between cycles: present, but receded. */
   --tickler-rest: #86817a;
@@ -58,6 +63,7 @@
   --tickler-live: var(--status-task-icon-in_progress, #60a5fa);
   --tickler-ok: #7fa88c;
   --tickler-wait: #b89b56;
+  --tickler-decide: #a996d0;
   --tickler-alarm: #bd7d74;
   --tickler-rest: #56514b;
 }
@@ -101,6 +107,7 @@
   --color-tickler-live: var(--tickler-live);
   --color-tickler-ok: var(--tickler-ok);
   --color-tickler-wait: var(--tickler-wait);
+  --color-tickler-decide: var(--tickler-decide);
   --color-tickler-alarm: var(--tickler-alarm);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

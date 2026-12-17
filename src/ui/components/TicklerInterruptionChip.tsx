@@ -11,8 +11,9 @@ const MICRO = "text-[length:var(--tickler-fs-micro,11px)] leading-[1.45]";
  * recovery actions are on the task page.
  *
  * Work that is only waiting on your answer or approval is not broken, so it
- * gets the Decision pill instead: filled, with the gavel the decision kind
- * already wears elsewhere on the board.
+ * gets the Decision pill instead: filled, in the decide violet rather than
+ * the waiting ochre, with the gavel the decision kind already wears
+ * elsewhere on the board.
  */
 export function TicklerInterruptionChip({
   interruption,
@@ -32,7 +33,7 @@ export function TicklerInterruptionChip({
         "shrink-0 whitespace-nowrap",
         MICRO,
         decision
-          ? "inline-flex items-center gap-1 rounded-full border border-tickler-wait/50 bg-tickler-wait/15 px-1.5 font-medium text-tickler-wait"
+          ? "inline-flex items-center gap-1 rounded-full border border-tickler-decide/50 bg-tickler-decide/15 px-1.5 font-medium text-tickler-decide"
           : loud
             ? "rounded-full border border-tickler-wait/40 px-1.5 font-medium text-tickler-wait"
             : "text-muted-foreground",
