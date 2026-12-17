@@ -241,7 +241,8 @@ describe("TicklerHud", () => {
         new Response(
           JSON.stringify(
             url.startsWith("https://registry.npmjs.org")
-              ? { version: "99.0.0" }
+              ? // Serves `/latest` and the install-form version list alike (PLI-413).
+                { version: "99.0.0", versions: { "99.0.0": {} } }
               : { version: "0.0.1", packagePath: null },
           ),
           { status: 200, headers: { "content-type": "application/json" } },

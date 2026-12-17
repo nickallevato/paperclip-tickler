@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickler update chip — publishing and ready studies (PLI-413)</title>
+<style>
+/* Same palette as board-v2.html, sidebar-v3.html and toolbar-badge.html, plus
+   the board's ok green (tickler.css --tickler-ok). */
+:root{
+  --bg:#e9e7e3; --card:#f6f5f3; --border:#d5d2cd; --border-soft:#e2dfda; --rule:#cfccc6;
+  --fg:#22201d; --muted:#77736d; --muted-bg:#e4e1dc; --accent:#dedbd5;
+  --live:#5a7d9a; --ok:#5f8a6e; --wait:#9c8340; --alarm:#a1564e;
+  --shadow:0 1px 2px rgba(0,0,0,.06);
+}
+:root[data-theme="dark"]{
+  --bg:#121211; --card:#1b1a18; --border:#2c2a27; --border-soft:#232120; --rule:#332f2b;
+  --fg:#e8e5e0; --muted:#8f8a83; --muted-bg:#26241f; --accent:#2a2824;
+  --live:#7396b4; --ok:#7fa88c; --wait:#b89b56; --alarm:#bd7d74;
+  --shadow:0 1px 2px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,sans-serif;
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 80px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+h1{font-size:17px;font-weight:650;letter-spacing:-.01em;margin:0}
+.sub{color:var(--muted);font-size:12px}
+.spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;padding:2px;background:var(--card);gap:2px}
+.seg .lbl{font-size:11px;color:var(--muted);padding:4px 6px 4px 8px;text-transform:uppercase;letter-spacing:.04em;align-self:center}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:4px 9px;border-radius:5px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--muted-bg);color:var(--fg);font-weight:600}
+
+#screen{border:1px solid var(--rule);border-radius:10px;background:var(--bg);box-shadow:var(--shadow);overflow:hidden}
+.variant{display:grid;grid-template-columns:220px 1fr;border-top:1px solid var(--border)}
+.variant:first-child{border-top:0}
+.vlabel{padding:12px 14px;border-right:1px solid var(--border-soft)}
+.vlabel b{display:block;font-size:13px}
+.vlabel span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.vbody{min-width:0;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+
+/* The HUD header row (TicklerHud.tsx): mark, title, "all orgs", then the chips. */
+.hud{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hud .mark{width:20px;height:20px;color:var(--muted)}
+.hud h2{margin:0;font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.hud .orgs{color:var(--muted)}
+.hud .right{margin-left:auto;color:var(--muted);font-size:13px}
+
+/* The chip as it ships: rounded-full, micro, uppercase label tracking. */
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;border:1px solid transparent;
+  padding:2px 8px;font-size:11px;line-height:1.45;font-weight:600;text-transform:uppercase;letter-spacing:.05em;
+  font-family:inherit;background:transparent;cursor:default;white-space:nowrap}
+button.chip{cursor:pointer}
+.chip svg{width:12px;height:12px;flex:0 0 auto}
+.spin svg,.chip svg.spin{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.c-wait{border-color:color-mix(in srgb,var(--wait) 40%,transparent);background:color-mix(in srgb,var(--wait) 10%,transparent);color:var(--wait)}
+.c-ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.c-ok-solid{border-color:var(--ok);background:var(--ok);color:#fff}
+.c-live-solid{border-color:var(--live);background:var(--live);color:#fff}
+.c-live{border-color:color-mix(in srgb,var(--live) 45%,transparent);background:color-mix(in srgb,var(--live) 12%,transparent);color:var(--live)}
+.c-muted{border-color:var(--border);background:var(--muted-bg);color:var(--muted)}
+.c-neutral{border-color:var(--border);background:var(--card);color:var(--fg)}
+.c-alarm{border-color:color-mix(in srgb,var(--alarm) 45%,transparent);background:color-mix(in srgb,var(--alarm) 10%,transparent);color:var(--alarm)}
+.gdot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.msg{font-size:11px;line-height:1.45}
+.msg.wait{color:var(--wait)} .msg.muted{color:var(--muted)} .msg.alarm{color:var(--alarm)} .msg.ok{color:var(--ok)}
+.msg code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px}
+.tip{font-size:11px;color:var(--muted)}
+.tip code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--fg)}
+
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.card{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:12px 14px}
+.card h2{margin:0 0 8px;font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.card p,.card li{font-size:12.5px;margin:0 0 6px}
+.card ul,.card ol{margin:0;padding-left:18px}
+.card code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Update chip</h1>
+    <span class="sub">PLI-413 · "publishing" is good news, not an error</span>
+    <span class="spacer"></span>
+    <div class="seg" role="group" aria-label="State">
+      <span class="lbl">State</span>
+      <button data-state="publishing">Publishing</button>
+      <button data-state="ready" aria-pressed="true">Ready</button>
+      <button data-state="updating">Updating</button>
+      <button data-state="etarget">npm catching up</button>
+      <button data-state="failed">Real failure</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <span class="lbl">Theme</span>
+      <button data-theme-btn="dark" aria-pressed="true">Dark</button>
+      <button data-theme-btn="light">Light</button>
+    </div>
+  </header>
+
+  <div id="screen"></div>
+
+  <div class="notes">
+    <div class="card">
+      <h2>The states</h2>
+      <ul>
+        <li><b>Publishing</b>: npm names 0.24.1 as <code>latest</code>, but cannot install it yet. Shown, not offered.</li>
+        <li><b>Ready</b>: 0.24.1 can be installed. The button.</li>
+        <li><b>Updating</b>: you clicked; the host is running <code>npm install</code>.</li>
+        <li><b>npm catching up</b>: you clicked Ready, and the host's <code>npm install</code> came back <code>ETARGET</code> / <code>notarget</code>: "No matching version found". The release exists; the host's npm has not seen it yet. Today this is the yellow "Update failed: …" wall of npm output. Every variant except A treats it as Publishing again.</li>
+        <li><b>Real failure</b>: anything else (403, capability refusal, network). Still an error, still says so.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Why it slipped past PLI-279</h2>
+      <p>PLI-279 made the chip wait until the <b>tarball</b> answers 200. That is not what <code>npm install pkg@0.24.1</code> checks first: it reads the <b>package document</b> (the version list) and fails with <code>ETARGET</code> when 0.24.1 is not in it. That document is cached separately by npm's CDN, and again by the host's own npm cache (<code>~/.npm/_cacache</code>, about 5 minutes). So the tarball can be live while the install still cannot see the version.</p>
+      <p>Proposed fix, same for every look below:</p>
+      <ol>
+        <li>Also ask the version list (<code>Accept: application/vnd.npm.install-v1+json</code>, the form npm installs from) before saying Ready.</li>
+        <li>Recognise <code>ETARGET</code> / <code>notarget</code> / "No matching version" in the upgrade error, and go back to Publishing instead of showing an error. Keep polling; the button returns by itself.</li>
+        <li>Optional: because you already clicked, retry the update by itself once it is Ready ("Will update when ready").</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+const MARK = '<svg class="mark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6.75 12 10.5v7.25L6 14Z" fill="currentColor"/><path d="M18 6.75 12 10.5v7.25L18 14Z" fill="currentColor" fill-opacity=".42"/></svg>';
+const SPIN = '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>';
+const UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 4-4 4 4M12 16V8"/></svg>';
+const SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>';
+const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>';
+
+const V = "0.24.1", FROM = "0.24.0";
+const ETARGET_RAW = `Update failed: npm install failed for paperclip-plugin-tickler@${V}: Error: Command failed: npm install paperclip-plugin-tickler@${V} --prefix /home/paperclip/.paperclip/plugins --save --ignore-scripts npm error code ETARGET npm error notarget No matching version found for paperclip-plugin-tickler@${V}. …`;
+const REAL = "Only an instance admin can update Tickler.";
+
+/* Each variant answers every state with [chip html, message html, tooltip]. */
+const VARIANTS = [
+  {
+    id: "today", name: "A · Today", note: "What ships. Every state is wait-yellow, and ETARGET is an error.",
+    states: {
+      publishing: [`<span class="chip c-wait" style="opacity:.8">${SPIN}Publishing ${V}…</span>`, ""],
+      ready: [`<button class="chip c-wait">${UP}Update to ${V}</button>`, ""],
+      updating: [`<button class="chip c-wait" style="opacity:.6">${SPIN}Updating…</button>`, ""],
+      etarget: [`<button class="chip c-wait">${UP}Update to ${V}</button>`, `<span class="msg wait">${ETARGET_RAW}</span>`],
+      failed: [`<button class="chip c-wait">${UP}Update to ${V}</button>`, `<span class="msg wait">${REAL}</span>`],
+    },
+  },
+  {
+    id: "green", name: "B · Green when ready", note: "Publishing is quiet grey. Ready is the board's ok green. ETARGET goes back to Publishing with one plain line.",
+    states: {
+      publishing: [`<span class="chip c-muted">${SPIN}Publishing ${V}…</span>`, ""],
+      ready: [`<button class="chip c-ok">${UP}Update to ${V}</button>`, ""],
+      updating: [`<button class="chip c-ok" style="opacity:.7">${SPIN}Updating to ${V}…</button>`, ""],
+      etarget: [`<span class="chip c-muted">${SPIN}Publishing ${V}…</span>`, `<span class="msg muted">npm has not caught up with ${V} yet. The button comes back by itself, usually within 5 minutes.</span>`],
+      failed: [`<button class="chip c-ok">${UP}Update to ${V}</button>`, `<span class="msg alarm">${REAL}</span>`],
+    },
+  },
+  {
+    id: "green-solid", name: "C · Solid green", note: "B, louder: a filled button once it is ready. Hard to miss, still not a warning.",
+    states: {
+      publishing: [`<span class="chip c-ok">${CLOCK}${V} on its way</span>`, ""],
+      ready: [`<button class="chip c-ok-solid">${SPARK}Update to ${V}</button>`, ""],
+      updating: [`<button class="chip c-ok-solid" style="opacity:.75">${SPIN}Updating…</button>`, ""],
+      etarget: [`<span class="chip c-ok">${CLOCK}${V} on its way</span>`, `<span class="msg muted">npm is still publishing ${V}. Will update when ready.</span>`],
+      failed: [`<button class="chip c-ok-solid">${SPARK}Update to ${V}</button>`, `<span class="msg alarm">${REAL}</span>`],
+    },
+  },
+  {
+    id: "blue", name: "D · Action blue", note: "Ready uses the live blue the board uses for things in motion. Publishing is the same blue, outlined and pulsing.",
+    states: {
+      publishing: [`<span class="chip c-live"><span class="gdot pulse" style="background:var(--live)"></span>Publishing ${V}</span>`, ""],
+      ready: [`<button class="chip c-live-solid">${UP}Update to ${V}</button>`, ""],
+      updating: [`<button class="chip c-live-solid" style="opacity:.75">${SPIN}Updating…</button>`, ""],
+      etarget: [`<span class="chip c-live"><span class="gdot pulse" style="background:var(--live)"></span>Publishing ${V}</span>`, `<span class="msg muted">npm has not caught up yet; trying again shortly.</span>`],
+      failed: [`<button class="chip c-live-solid">${UP}Update to ${V}</button>`, `<span class="msg alarm">${REAL}</span>`],
+    },
+  },
+  {
+    id: "dot", name: "E · Neutral + green dot", note: "Quietest. The chip is plain; a green dot says 'new'. Pulses while publishing, steady when ready.",
+    states: {
+      publishing: [`<span class="chip c-neutral"><span class="gdot pulse"></span>${V} publishing</span>`, ""],
+      ready: [`<button class="chip c-neutral"><span class="gdot"></span>${V} ready · Update</button>`, ""],
+      updating: [`<button class="chip c-neutral" style="opacity:.7">${SPIN}Updating…</button>`, ""],
+      etarget: [`<span class="chip c-neutral"><span class="gdot pulse"></span>${V} publishing</span>`, `<span class="msg muted">npm is still catching up. Will update when ready.</span>`],
+      failed: [`<button class="chip c-neutral"><span class="gdot"></span>${V} ready · Update</button>`, `<span class="msg alarm">${REAL}</span>`],
+    },
+  },
+];
+
+const TIPS = {
+  publishing: `Tickler ${V} is being published to npm, and npm cannot serve it yet. The update button appears here when it can.`,
+  ready: `Tickler ${V} is published; this instance is running ${FROM}. Updating re-registers the plugin in place: settings are kept.`,
+  updating: `Installing ${V} from npm. The page reloads when the host has taken it.`,
+  etarget: `npm answered "no matching version" for ${V}: it has not caught up with the release yet. Not an error; checking again every 30 s.`,
+  failed: `The host refused the update. Nothing changed; ${FROM} is still running.`,
+};
+
+let state = "ready";
+function render() {
+  document.getElementById("screen").innerHTML = VARIANTS.map((v) => {
+    const [chip, msg] = v.states[state];
+    return `
+    <section class="variant" data-variant="${v.id}">
+      <div class="vlabel"><b>${v.name}</b><span>${v.note}</span></div>
+      <div class="vbody">
+        <div class="hud">${MARK}<h2>Tickler</h2><span class="orgs">all orgs</span>${chip}<span class="right">Updated just now</span></div>
+        ${msg ? `<div>${msg}</div>` : ""}
+        <div class="tip">title: <code>${v.id === "today" && state === "etarget" ? "(raw npm error above)" : TIPS[state]}</code></div>
+      </div>
+    </section>`;
+  }).join("");
+}
+
+function group(attr, apply) {
+  for (const b of document.querySelectorAll(`[${attr}]`)) {
+    b.addEventListener("click", () => {
+      for (const o of document.querySelectorAll(`[${attr}]`)) o.setAttribute("aria-pressed", String(o === b));
+      apply(b.getAttribute(attr));
+    });
+  }
+}
+group("data-state", (v) => { state = v; render(); });
+group("data-theme-btn", (v) => { document.documentElement.dataset.theme = v; });
+render();
+</script>
+</body>
+</html>

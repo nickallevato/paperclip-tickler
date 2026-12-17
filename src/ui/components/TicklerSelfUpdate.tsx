@@ -4,8 +4,16 @@ import type { SelfUpdateCheck } from "../lib/self-update";
 import { TicklerEarlierVersionPicker } from "./TicklerRollback";
 import { useTicklerSelfUpdate } from "./useTicklerSelfUpdate";
 
-const CHIP =
-  "inline-flex items-center gap-1 rounded-full border border-tickler-wait/40 bg-tickler-wait/10 px-2 py-0.5 text-[length:var(--tickler-fs-micro,11px)] leading-[1.45] font-semibold uppercase tracking-(--tracking-label) text-tickler-wait";
+const CHIP_BASE =
+  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[length:var(--tickler-fs-micro,11px)] leading-[1.45] font-semibold uppercase tracking-(--tracking-label)";
+
+/**
+ * A newer Tickler is good news, so it wears the board's ok green rather than
+ * wait-yellow, which reads as "something needs you" (PLI-413). Publishing is
+ * quiet grey: nothing to do yet.
+ */
+const CHIP_READY = `${CHIP_BASE} border-tickler-ok/45 bg-tickler-ok/10 text-tickler-ok`;
+const CHIP_PUBLISHING = `${CHIP_BASE} border-border bg-muted/40 text-muted-foreground`;
 
 const MICRO = "text-[length:var(--tickler-fs-micro,11px)] leading-[1.45]";
 
@@ -22,17 +30,27 @@ export function TicklerUpdateChip({ check: injected, onUpdated }: {
   check?: SelfUpdateCheck;
   onUpdated?: () => void;
 } = {}) {
-  const { check, isUpdating, error, start } = useTicklerSelfUpdate({ check: injected, onUpdated });
+  const { check, isUpdating, npmLagging, error, start } = useTicklerSelfUpdate({
+    check: injected,
+    onUpdated,
+  });
 
   if (check.status === "publishing") {
     const waiting =
       `Tickler ${check.latest} is being published to npm, and npm cannot serve it yet. ` +
       `This usually takes a few minutes; the update button appears here when it can.`;
     return (
-      <span data-self-update-publishing title={waiting} className={`${CHIP} opacity-80`}>
-        <RefreshCw className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
-        {`Publishing ${check.latest}…`}
-        <span className="sr-only">{waiting}</span>
+      <span className="inline-flex items-center gap-2">
+        <span data-self-update-publishing title={waiting} className={CHIP_PUBLISHING}>
+          <RefreshCw className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
+          {`Publishing ${check.latest}…`}
+          <span className="sr-only">{waiting}</span>
+        </span>
+        {npmLagging && (
+          <span role="status" className={`${MICRO} text-muted-foreground`}>
+            {lagNote(check.latest)}
+          </span>
+        )}
       </span>
     );
   }
@@ -50,18 +68,18 @@ export function TicklerUpdateChip({ check: injected, onUpdated }: {
         title={detail}
         disabled={isUpdating}
         onClick={start}
-        className={`${CHIP} hover:bg-tickler-wait/20 disabled:opacity-60`}
+        className={`${CHIP_READY} hover:bg-tickler-ok/20 disabled:opacity-70`}
       >
         {isUpdating ? (
           <RefreshCw className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
         ) : (
           <ArrowUpCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}
-        {isUpdating ? "Updating…" : `Update to ${check.latest}`}
+        {isUpdating ? `Updating to ${check.latest}…` : `Update to ${check.latest}`}
         <span className="sr-only">{detail}</span>
       </button>
       {error && (
-        <span role="alert" className={`${MICRO} text-tickler-wait`}>
+        <span role="alert" className={`${MICRO} text-tickler-alarm`}>
           {error}
         </span>
       )}
@@ -82,7 +100,7 @@ export function TicklerSelfUpdatePanel({ check: injected, onUpdated }: {
   check?: SelfUpdateCheck;
   onUpdated?: () => void;
 } = {}) {
-  const { check, isChecking, isUpdating, error, recheck, start } = useTicklerSelfUpdate({
+  const { check, isChecking, isUpdating, npmLagging, error, recheck, start } = useTicklerSelfUpdate({
     check: injected,
     onUpdated,
   });
@@ -101,7 +119,7 @@ export function TicklerSelfUpdatePanel({ check: injected, onUpdated }: {
             type="button"
             disabled={isUpdating}
             onClick={start}
-            className={`ml-auto inline-flex items-center gap-1 rounded-md border border-tickler-wait/40 bg-tickler-wait/10 px-2 py-0.5 ${MICRO} font-medium text-tickler-wait hover:bg-tickler-wait/20 disabled:opacity-60`}
+            className={`ml-auto inline-flex items-center gap-1 rounded-md border border-tickler-ok/45 bg-tickler-ok/10 px-2 py-0.5 ${MICRO} font-medium text-tickler-ok hover:bg-tickler-ok/20 disabled:opacity-70`}
           >
             <RefreshCw
               className={`h-3 w-3 shrink-0${isUpdating ? " animate-spin" : ""}`}
@@ -112,7 +130,7 @@ export function TicklerSelfUpdatePanel({ check: injected, onUpdated }: {
         )}
         {check.status === "publishing" && (
           <span
-            className={`ml-auto inline-flex items-center gap-1 ${MICRO} font-medium text-tickler-wait`}
+            className={`ml-auto inline-flex items-center gap-1 ${MICRO} font-medium text-muted-foreground`}
           >
             <RefreshCw className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
             Publishing…
@@ -136,13 +154,15 @@ export function TicklerSelfUpdatePanel({ check: injected, onUpdated }: {
         </p>
       )}
       {check.status === "publishing" && (
-        <p className={`${MICRO} text-muted-foreground`}>
-          npm has the new version listed but cannot serve it yet, so updating now would fail. This
-          usually takes a few minutes, and the update button appears on its own.
+        <p role={npmLagging ? "status" : undefined} className={`${MICRO} text-muted-foreground`}>
+          {npmLagging
+            ? lagNote(check.latest)
+            : "npm has the new version listed but cannot serve it yet, so updating now would fail. " +
+              "This usually takes a few minutes, and the update button appears on its own."}
         </p>
       )}
       {error && (
-        <p role="alert" className={`${MICRO} text-tickler-wait`}>
+        <p role="alert" className={`${MICRO} text-tickler-alarm`}>
           {error}
         </p>
       )}
@@ -150,6 +170,11 @@ export function TicklerSelfUpdatePanel({ check: injected, onUpdated }: {
       {check.status !== "local" && <TicklerEarlierVersionPicker onDone={onUpdated} />}
     </div>
   );
+}
+
+/** Said after the host's install met `ETARGET`: npm is behind, nothing failed. */
+function lagNote(version: string): string {
+  return `npm has not caught up with ${version} yet. The button comes back by itself, usually within 5 minutes.`;
 }
 
 function summary(check: SelfUpdateCheck, isChecking: boolean): string {

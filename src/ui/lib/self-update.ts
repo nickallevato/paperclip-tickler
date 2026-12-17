@@ -33,6 +33,17 @@
  * `npm install`, which needs the tarball, so a button offered in that window
  * fails (PLI-279). The check therefore also asks whether the tarball is there,
  * and until it is the version is `"publishing"`: shown, but not offered.
+ *
+ * ## …and the version list moves separately again (PLI-413)
+ *
+ * `npm install <pkg>@<v>` reads the package's version list before it fetches
+ * any tarball, and stops with `ETARGET` ("No matching version found") when
+ * `<v>` is not on it. npm's CDN caches that list apart from the tarball, and
+ * the host's own npm cache keeps it for up to five more minutes. So readiness
+ * is both answers — the tarball is served *and* the install-form version list
+ * names the version — and an upgrade that still meets `ETARGET` is read as
+ * "still publishing", not as a failure: the button steps back to Publishing
+ * for `NPM_LAG_HOLD_MS` and then comes back to be clicked again.
  */
 import { compareVersions, type InstalledPluginRecord } from "./plugin-reload";
 
@@ -67,21 +78,41 @@ export function npmTarballUrl(version: string): string {
 /** How often to look again while a version is publishing. */
 export const PUBLISHING_POLL_MS = 30_000;
 
+/**
+ * How long the button stays back in Publishing after the host's install met
+ * `ETARGET`. The browser cannot see the host's npm cache, so the registry can
+ * already look ready from here; this is the wait before offering the click
+ * again. Two polls — long enough to skip a doomed immediate retry, short
+ * enough that a second click inside the host cache's five minutes is cheap.
+ */
+export const NPM_LAG_HOLD_MS = 2 * PUBLISHING_POLL_MS;
+
+/**
+ * Whether an upgrade failed only because npm does not list the version yet —
+ * the host relays npm's own output, so this matches npm's wording for it.
+ */
+export function isVersionNotOnNpmYet(error: unknown): boolean {
+  if (!error) return false;
+  const message = error instanceof Error ? error.message : String(error);
+  return /\bETARGET\b|\bnotarget\b|No matching version found/i.test(message);
+}
+
 export type SelfUpdateCheck =
   /** No registration, no answer from npm, or an unreadable one. Renders nothing. */
   | { status: "unknown" }
   /** Installed from a local path; `lib/plugin-reload` owns this install's updates. */
   | { status: "local"; installed: string }
   | { status: "current"; installed: string }
-  /** npm names a newer version but cannot serve its tarball yet. Not installable. */
+  /** npm names a newer version but cannot install it yet. Not offered. */
   | { status: "publishing"; installed: string; latest: string }
   /** A newer version is published and the host can take it in place. */
   | { status: "available"; installed: string; latest: string };
 
 /**
- * `tarballReady` is whether npm serves `latest`'s tarball: `false` while it is
- * publishing, and `undefined` when that is not known — not asked yet, or the
- * registry did not answer. Only a definite `true` offers the update.
+ * `tarballReady` is whether npm can install `latest` — its tarball is served
+ * and its version list names it: `false` while it is publishing, and
+ * `undefined` when that is not known — not asked yet, or the registry did not
+ * answer. Only a definite `true` offers the update.
  */
 export function checkSelfUpdate(
   installed: InstalledPluginRecord | null | undefined,

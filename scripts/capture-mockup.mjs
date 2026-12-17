@@ -70,6 +70,17 @@ const BADGE_SHOTS = [
   { state: "overdue", width: "wide", theme: "light" },
 ];
 
+/** update-chip: every variant is on screen at once, so a shot is a state × theme. */
+const UPDATE_SHOTS = [
+  { state: "publishing", theme: "dark" },
+  { state: "ready", theme: "dark" },
+  { state: "updating", theme: "dark" },
+  { state: "etarget", theme: "dark" },
+  { state: "failed", theme: "dark" },
+  { state: "ready", theme: "light" },
+  { state: "etarget", theme: "light" },
+];
+
 /** Each study's shots, as the toggles to click and the file name to write. */
 const STUDIES = {
   "sidebar-v3": SIDEBAR_SHOTS.map((shot) => {
@@ -84,6 +95,11 @@ const STUDIES = {
     id: `${shot.state}-${shot.width}-${shot.theme}`,
     keys: [shot.state, shot.width, shot.theme],
     clicks: [`[data-state="${shot.state}"]`, `[data-width="${shot.width}"]`, `[data-theme-btn="${shot.theme}"]`],
+  })),
+  "update-chip": UPDATE_SHOTS.map((shot) => ({
+    id: `${shot.state}-${shot.theme}`,
+    keys: [shot.state, shot.theme],
+    clicks: [`[data-state="${shot.state}"]`, `[data-theme-btn="${shot.theme}"]`],
   })),
 };
 const SHOTS = STUDIES[name];

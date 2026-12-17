@@ -490,6 +490,33 @@ export const npmRegistryApi = {
     if (res.status === 404) return false;
     throw new ApiError(`npm registry: ${res.status}`, res.status, null);
   },
+  /**
+   * Whether the version list `npm install` reads names this version yet — the
+   * abbreviated document, which npm's CDN caches apart from the full one and
+   * from the tarball (PLI-413). `false` when it does not; a raise when the
+   * registry does not answer.
+   */
+  versionListed: async (version: string): Promise<boolean> => {
+    const res = await fetch(NPM_PACKUMENT_URL, {
+      credentials: "omit",
+      cache: "no-store",
+      headers: { Accept: "application/vnd.npm.install-v1+json" },
+    });
+    if (!res.ok) throw new ApiError(`npm registry: ${res.status}`, res.status, null);
+    const body = (await res.json()) as { versions?: Record<string, unknown> };
+    return Boolean(body.versions && Object.hasOwn(body.versions, version));
+  },
+  /**
+   * Whether `npm install <pkg>@<version>` can succeed from here: the tarball is
+   * served and the version list names it. `false` while either still lags.
+   */
+  installable: async (version: string): Promise<boolean> => {
+    const [tarball, listed] = await Promise.all([
+      npmRegistryApi.tarballReady(version),
+      npmRegistryApi.versionListed(version),
+    ]);
+    return tarball && listed;
+  },
   /** Every published version, for the earlier-version picker — see `lib/rollback`. */
   packument: async (): Promise<NpmPackument> => {
     const res = await fetch(NPM_PACKUMENT_URL, {
