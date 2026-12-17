@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.24.0
+
 - **Need-you counts what is for you, and matches Paperclip's badge.** On
   Paperclip v2026.1214.0 or later, every item says who it is for. Need-you,
   the board's columns and the toolbar count now include only items addressed
