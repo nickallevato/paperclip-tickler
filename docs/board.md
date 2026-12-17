@@ -145,9 +145,13 @@ line, showing the attempt being worked.
 
 On Paperclip v2026.1106.0 or later, a task that was interrupted says so beside
 its age. **Interrupted · reconnect** (or *choose model*, *assign agent*,
-*approval*, *budget*, *resume*) in ochre means its work is stopped until you
-act; the task is in the queue too. **Recovering** and **Recovery failed** in
-grey mean Paperclip has a retry scheduled, or ran out of retries — nothing for
+*budget*, *billing*, *project access*, *unblock*, *confirm stop*, *resume*) in
+ochre means its work is stopped until you act; the task is in the queue too. An
+action this build does not know yet reads **Interrupted · needs you**. A task
+whose agent is waiting on your answer gets a violet **Decision** pill instead —
+**Decision · approve** when it waits on an approval — and in the queue's Kind
+grouping it sits with Questions and Approvals, not Interrupted. **Recovering**
+and **Recovery failed** in grey mean Paperclip has a retry scheduled, or ran out of retries — nothing for
 you to do here, and neither counts toward Need you. Hover for the detail; the
 row opens the task, where Paperclip keeps the recovery actions.
 

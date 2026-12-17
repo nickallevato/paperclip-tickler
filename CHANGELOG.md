@@ -5,6 +5,12 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **The docs catch up with 0.24.0–0.24.3.** The README and Configuration say
+  Need-you and the toolbar count only what is for you, with Unassigned and
+  Company groups and **Claim**; the board guide lists the **Decision** pill and
+  the newer interruption actions; and Configuration explains the update chip's
+  **Publishing…** wait. (PLI-414)
+
 ## 0.24.3
 
 - **The update button waits out npm instead of failing with `ETARGET`.**
