@@ -5,6 +5,16 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **A task waiting on your decision says Decision, not "Interrupted ·
+  resume".** Newer Paperclip marks a task whose agent asked you a question as
+  waiting on you with a `question` action, which Tickler did not know and
+  showed as **Interrupted · resume**. It now gets a filled **Decision** pill
+  with a gavel, and a task waiting on an approval gets **Decision · approve**.
+  In the queue's Kind grouping these rows sit with Questions and Approvals.
+  Paperclip's other new actions (billing, project access, unblock, confirm
+  stop) are named too, and an action Tickler does not know reads
+  **Interrupted · needs you** instead of guessing resume. (PLI-412)
+
 ## 0.24.0
 
 - **Need-you counts what is for you, and matches Paperclip's badge.** On

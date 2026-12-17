@@ -12,29 +12,67 @@ import { attentionIssueId } from "./tickler";
 export interface TicklerInterruption {
   responsibility: "system" | "user";
   state: "working" | "retry_scheduled" | "failed" | "waiting_for_user" | "resolved";
-  userAction: "approval" | "reconnect" | "assign_agent" | "choose_model" | "resume" | "budget" | null;
+  userAction:
+    | "approval"
+    | "question"
+    | "reconnect"
+    | "provider_billing"
+    | "assign_agent"
+    | "choose_model"
+    | "resume"
+    | "budget"
+    | "project_access"
+    | "confirm_owner_stop"
+    | "confirm_run_stopped"
+    | "unblock"
+    | null;
   nextRetryAt: string | null;
 }
 
 export type TicklerInterruptionClass =
-  /** Work stopped until you act. Counted in Need-you and queued. */
-  | { kind: "needs_you"; chip: string; title: string }
+  /**
+   * Work stopped until you act. Counted in Need-you and queued. `decision` is
+   * set when what you owe is an answer or an approval rather than a repair:
+   * the work is not broken, it is waiting on your call, so it gets the
+   * Decision pill rather than an Interrupted one.
+   */
+  | { kind: "needs_you"; chip: string; title: string; decision?: TicklerDecisionAction }
   /** The host has a retry scheduled. Shown quietly, not counted. */
   | { kind: "recovering"; chip: string; title: string }
   /** The host's own retries ran out; repair is still the host's. Shown quietly, not counted. */
   | { kind: "recovery_failed"; chip: string; title: string };
 
+/** The user actions that are a decision — a call for you to make — not a repair. */
+export type TicklerDecisionAction = "question" | "approval";
+
 const CLOSED = new Set(["done", "cancelled"]);
 
+/** Chip words and tooltip for the actions that are decisions. */
+const DECISION_ACTION: Record<TicklerDecisionAction, [string, string]> = {
+  question: ["Decision", "An agent is waiting on your answer"],
+  approval: ["Decision · approve", "Approval required"],
+};
+
 /** Short chip words, then the host's own phrase for the tooltip (its Inbox wording). */
-const USER_ACTION: Record<NonNullable<TicklerInterruption["userAction"]>, [string, string]> = {
-  approval: ["approval", "Approval required"],
+const USER_ACTION: Record<Exclude<NonNullable<TicklerInterruption["userAction"]>, TicklerDecisionAction>, [string, string]> = {
   reconnect: ["reconnect", "Reconnect account"],
+  provider_billing: ["billing", "Check the provider's billing"],
   assign_agent: ["assign agent", "Assign an agent"],
   choose_model: ["choose model", "Choose a supported model"],
   resume: ["resume", "Work is paused"],
   budget: ["budget", "Budget limit reached"],
+  project_access: ["project access", "Give the agent access to the project"],
+  confirm_owner_stop: ["confirm stop", "Confirm the previous server stopped"],
+  confirm_run_stopped: ["confirm stop", "Confirm the run stopped"],
+  unblock: ["unblock", "The task is blocked on a person"],
 };
+
+/** An action this build does not know yet: still yours, but no guessing which. */
+const UNKNOWN_ACTION: [string, string] = ["needs you", "Waiting on you"];
+
+function isDecisionAction(action: string | null): action is TicklerDecisionAction {
+  return action !== null && Object.hasOwn(DECISION_ACTION, action);
+}
 
 export function readInterruption(issue: Pick<Issue, "id">): TicklerInterruption | null {
   const value = (issue as { interruption?: unknown }).interruption;
@@ -62,7 +100,17 @@ export function classifyInterruption(issue: Pick<Issue, "id" | "status">): Tickl
   if (!interruption || interruption.state === "resolved") return null;
   if (interruption.responsibility === "system" && interruption.state === "working") return null;
   if (interruption.responsibility === "user") {
-    const [chip, title] = USER_ACTION[interruption.userAction ?? "resume"] ?? USER_ACTION.resume;
+    const action = interruption.userAction;
+    if (isDecisionAction(action)) {
+      const [chip, title] = DECISION_ACTION[action];
+      return { kind: "needs_you", chip, title: `${title}. Open the task to decide.`, decision: action };
+    }
+    const [chip, title] =
+      action === null
+        ? USER_ACTION.resume
+        : Object.hasOwn(USER_ACTION, action)
+          ? USER_ACTION[action as keyof typeof USER_ACTION]
+          : UNKNOWN_ACTION;
     return { kind: "needs_you", chip: `Interrupted · ${chip}`, title: `${title}. Open the task to act on it.` };
   }
   if (interruption.state === "failed") {
