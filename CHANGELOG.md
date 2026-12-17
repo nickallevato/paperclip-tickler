@@ -5,6 +5,18 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **The update button waits out npm instead of failing with `ETARGET`.**
+  Right after a release, npm can serve the new version's download before its
+  version list names it, and the host's npm cache keeps the old list for a few
+  minutes more. Clicking **Update** in that window failed with "No matching
+  version found". Tickler now checks the version list before it offers the
+  button. If the host's install still meets `ETARGET`, the chip goes back to
+  **Publishing…** with a short note and offers the button again a minute later;
+  no error is shown. The button is now the board's ok green, and Publishing is
+  quiet grey; yellow is kept for things that need you. Real failures (an
+  instance admin is required, or a new capability needs a reinstall) still show,
+  now in the alarm colour. (PLI-413)
+
 ## 0.24.2
 
 - **The Decision pill is violet, not yellow.** It used the waiting ochre,
