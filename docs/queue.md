@@ -22,6 +22,27 @@ waiting on a human, in one list, in the order you should work it.
 Dismissed attention items are not shown. Approvals appear once, not twice, even
 though the attention feed also emits an item for each of them.
 
+## For you, Unassigned and Company
+
+On Paperclip v2026.1214.0 or later, every item in the attention feed says who
+it is for, and the queue follows it the way Paperclip's Decisions page does:
+
+- **For you** — addressed to you. These fill the lanes above and are all that
+  **Need-you** and the toolbar count, so Tickler shows the same number as
+  Paperclip's sidebar badge.
+- **Unassigned** — nobody owns it yet. Listed in a folded **Unassigned** group
+  under the lanes, and not counted. An agent's question there has a **Claim**
+  button: it makes the question yours, so it moves up into the lanes and
+  starts counting. Claiming does not answer anything; you can also answer
+  without claiming.
+- **Company** — company-wide alerts such as an agent whose login expired.
+  Listed in a folded **Company** group, and not counted. They still turn an
+  org's health dot red and still raise alerts.
+
+Items addressed to somebody else are not in the queue at all. On an older
+Paperclip the feed says nothing about audience, and every item is yours, as
+before.
+
 ## Decide by
 
 By default the queue groups by **when you said you'd decide** — Paperclip's
@@ -176,4 +197,5 @@ the rest of the session.
 
 The empty state says which kind of empty it is — "Nothing needs you right now",
 "Nothing from *Acme Robotics* needs you", or "Nothing here from today" — so you
-can tell an actually-clear queue from a filter you forgot you set.
+can tell an actually-clear queue from a filter you forgot you set. The Unassigned
+and Company groups still show under it when they hold anything.

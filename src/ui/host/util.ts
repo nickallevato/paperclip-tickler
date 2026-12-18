@@ -75,6 +75,7 @@ export const queryKeys = {
 
 const BOARD_ROUTE_ROOTS = new Set([
   "dashboard",
+  "responsibilities",
   "companies",
   "company",
   "skills",
@@ -106,6 +107,8 @@ const BOARD_ROUTE_ROOTS = new Set([
   "search",
   "settings",
   "timeline",
+  "cases",
+  "status",
 ]);
 
 /**

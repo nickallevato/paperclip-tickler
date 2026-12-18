@@ -86,7 +86,7 @@ describe("host/api", () => {
       expect(lastCall()[0]).toBe("/api/companies/c1/sidebar-badges");
 
       await attentionApi.list("c1");
-      expect(lastCall()[0]).toBe("/api/companies/c1/attention");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention?all=true");
     });
 
     it("addresses Tickler's own plugin record by its key", async () => {
@@ -104,9 +104,24 @@ describe("host/api", () => {
       expect(lastCall()[1].body).toBe(JSON.stringify({ version: "0.7.1" }));
     });
 
+    it("claims an Unassigned item by its source identity", async () => {
+      await attentionApi.claim("c1", "issue_thread_interaction", "int 1");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention/issue_thread_interaction/int%201/claim");
+      expect(lastCall()[1].method).toBe("POST");
+    });
+
     it("adds includeDismissed only when requested", async () => {
       await attentionApi.list("c1", { includeDismissed: true });
-      expect(lastCall()[0]).toBe("/api/companies/c1/attention?includeDismissed=true");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention?all=true&includeDismissed=true");
+    });
+
+    it("asks for the whole attention feed, not the host's first page of 50", async () => {
+      await attentionApi.list("c1");
+      const url = new URL(lastCall()[0], "http://host");
+      expect(url.searchParams.get("all")).toBe("true");
+      // `all` cannot be combined with paging on the server, so neither is sent.
+      expect(url.searchParams.has("limit")).toBe(false);
+      expect(url.searchParams.has("cursor")).toBe(false);
     });
 
     it("encodes the approvals status filter", async () => {
@@ -236,6 +251,55 @@ describe("host/api", () => {
     it("raises on anything else, so the caller says 'don't know'", async () => {
       vi.stubGlobal("fetch", head(503));
       await expect(npmRegistryApi.tarballReady("0.7.1")).rejects.toBeInstanceOf(ApiError);
+    });
+  });
+
+  describe("npmRegistryApi.versionListed (PLI-413)", () => {
+    it("reads the install-form version list, uncached and without cookies", async () => {
+      vi.stubGlobal("fetch", mockJson({ versions: { "0.7.0": {}, "0.7.1": {} } }));
+      await expect(npmRegistryApi.versionListed("0.7.1")).resolves.toBe(true);
+      const [url, init] = lastCall();
+      expect(url).toBe("https://registry.npmjs.org/paperclip-plugin-tickler");
+      expect(init).toMatchObject({ credentials: "omit", cache: "no-store" });
+      expect(init.headers).toMatchObject({ Accept: "application/vnd.npm.install-v1+json" });
+    });
+
+    it("is false while the list does not name the version yet", async () => {
+      vi.stubGlobal("fetch", mockJson({ versions: { "0.7.0": {} } }));
+      await expect(npmRegistryApi.versionListed("0.7.1")).resolves.toBe(false);
+    });
+
+    it("raises when the registry cannot be reached", async () => {
+      vi.stubGlobal("fetch", mockJson({}, 503));
+      await expect(npmRegistryApi.versionListed("0.7.1")).rejects.toBeInstanceOf(ApiError);
+    });
+  });
+
+  describe("npmRegistryApi.installable (PLI-413)", () => {
+    function registry(tarball: number, versions: string[]) {
+      return vi.fn(async (url: string) =>
+        url.endsWith(".tgz")
+          ? new Response(null, { status: tarball })
+          : new Response(JSON.stringify({ versions: Object.fromEntries(versions.map((v) => [v, {}])) }), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+      );
+    }
+
+    it("is true only once the tarball is served and the version is listed", async () => {
+      vi.stubGlobal("fetch", registry(200, ["0.7.1"]));
+      await expect(npmRegistryApi.installable("0.7.1")).resolves.toBe(true);
+    });
+
+    it("is false when the tarball is live but the version list lags", async () => {
+      vi.stubGlobal("fetch", registry(200, ["0.7.0"]));
+      await expect(npmRegistryApi.installable("0.7.1")).resolves.toBe(false);
+    });
+
+    it("is false when the version is listed but the tarball still 404s", async () => {
+      vi.stubGlobal("fetch", registry(404, ["0.7.1"]));
+      await expect(npmRegistryApi.installable("0.7.1")).resolves.toBe(false);
     });
   });
 });

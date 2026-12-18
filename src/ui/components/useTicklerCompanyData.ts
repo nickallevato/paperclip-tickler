@@ -10,7 +10,7 @@ import type {
   Project,
   RoutineListItem,
 } from "@paperclipai/shared";
-import { attentionApi } from "../host/api";
+import { attentionApi, authApi } from "../host/api";
 import { costsApi } from "../host/api";
 import { routinesApi } from "../host/api";
 import { agentsApi } from "../host/api";
@@ -48,6 +48,11 @@ export interface TicklerCompanyData {
   agents: Agent[];
   approvals: Approval[];
   attention: AttentionFeed | undefined;
+  /**
+   * The signed-in user, or null until the session is read. Need-you counts
+   * the attention items addressed to this person (lib/audience).
+   */
+  viewerId: string | null;
   /** Company routines with their triggers and last run. */
   routines: RoutineListItem[];
   /** What Need-you is made of; undefined until the attention feed arrives. */
@@ -206,6 +211,15 @@ export function useTicklerCompanyData(companyId: string): TicklerCompanyData {
     ...BRISK,
   });
 
+  // The same session read the page makes for the company order, so one
+  // request serves every org.
+  const session = useQuery({
+    queryKey: queryKeys.auth.session,
+    queryFn: () => authApi.getSession(),
+    retry: false,
+  });
+  const viewerId = session.data?.user?.id ?? session.data?.session?.userId ?? null;
+
   const attention = useQuery({
     queryKey: queryKeys.tickler.attention(companyId),
     queryFn: () => attentionApi.list(companyId),
@@ -278,8 +292,8 @@ export function useTicklerCompanyData(companyId: string): TicklerCompanyData {
   // every render, and consumers that key an effect on it never settle — which
   // pinned React in a render loop and stopped route transitions committing.
   const needsBreakdown = useMemo(
-    () => (attentionData === undefined ? undefined : deriveNeedsBreakdown(attentionData)),
-    [attentionData],
+    () => (attentionData === undefined ? undefined : deriveNeedsBreakdown(attentionData, viewerId)),
+    [attentionData, viewerId],
   );
 
   const invalidate = useCallback(() => {
@@ -295,6 +309,7 @@ export function useTicklerCompanyData(companyId: string): TicklerCompanyData {
     agents: agents.data ?? NO_AGENTS,
     approvals: approvals.data ?? NO_APPROVALS,
     attention: attentionData,
+    viewerId,
     routines: routines.data ?? NO_ROUTINES,
     needsBreakdown,
     tokens: tokens.isSuccess ? sumAgentTokens(tokens.data) : undefined,

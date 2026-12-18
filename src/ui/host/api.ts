@@ -165,9 +165,30 @@ export const sidebarBadgesApi = {
 };
 
 export const attentionApi = {
-  list: (companyId: string, options: { includeDismissed?: boolean } = {}) =>
-    api.get<AttentionFeed>(
-      `/companies/${companyId}/attention${options.includeDismissed ? "?includeDismissed=true" : ""}`,
+  /**
+   * The whole feed in one response. Since Paperclip v2026.1001.0 the route
+   * pages its items 50 at a time unless asked for `all`, and Tickler never
+   * followed `nextCursor`, so an org with more than 50 open items lost the
+   * rest from the queue and every count. `all=true` is how the host's own
+   * pages ask for the unpaged feed; open decisions are still capped at 500
+   * on the server. Older hosts ignore the parameter and were unpaged anyway.
+   */
+  list: (companyId: string, options: { includeDismissed?: boolean } = {}) => {
+    const params = new URLSearchParams({ all: "true" });
+    if (options.includeDismissed) params.set("includeDismissed", "true");
+    return api.get<AttentionFeed>(`/companies/${companyId}/attention?${params.toString()}`);
+  },
+  /**
+   * Claim an Unassigned item: you become its addressee, so it moves to your
+   * For you and leaves everyone else's pool (Paperclip v2026.1214.0+, the
+   * call the host's Decisions page makes). Board users only; it changes where
+   * the item shows, never who may answer it. Only claimable items
+   * (lib/audience `isClaimable`) are offered it.
+   */
+  claim: (companyId: string, sourceKind: string, sourceId: string) =>
+    api.post<{ sourceKind: string; sourceId: string; claimedByUserId: string; alreadyClaimed: boolean }>(
+      `/companies/${encodeURIComponent(companyId)}/attention/${encodeURIComponent(sourceKind)}/${encodeURIComponent(sourceId)}/claim`,
+      {},
     ),
 };
 
@@ -477,6 +498,33 @@ export const npmRegistryApi = {
     if (res.ok) return true;
     if (res.status === 404) return false;
     throw new ApiError(`npm registry: ${res.status}`, res.status, null);
+  },
+  /**
+   * Whether the version list `npm install` reads names this version yet — the
+   * abbreviated document, which npm's CDN caches apart from the full one and
+   * from the tarball (PLI-413). `false` when it does not; a raise when the
+   * registry does not answer.
+   */
+  versionListed: async (version: string): Promise<boolean> => {
+    const res = await fetch(NPM_PACKUMENT_URL, {
+      credentials: "omit",
+      cache: "no-store",
+      headers: { Accept: "application/vnd.npm.install-v1+json" },
+    });
+    if (!res.ok) throw new ApiError(`npm registry: ${res.status}`, res.status, null);
+    const body = (await res.json()) as { versions?: Record<string, unknown> };
+    return Boolean(body.versions && Object.hasOwn(body.versions, version));
+  },
+  /**
+   * Whether `npm install <pkg>@<version>` can succeed from here: the tarball is
+   * served and the version list names it. `false` while either still lags.
+   */
+  installable: async (version: string): Promise<boolean> => {
+    const [tarball, listed] = await Promise.all([
+      npmRegistryApi.tarballReady(version),
+      npmRegistryApi.versionListed(version),
+    ]);
+    return tarball && listed;
   },
   /** Every published version, for the earlier-version picker — see `lib/rollback`. */
   packument: async (): Promise<NpmPackument> => {

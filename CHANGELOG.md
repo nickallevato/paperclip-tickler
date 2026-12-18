@@ -13,6 +13,76 @@ Short-form. The reader-facing write-up for each version is in
   workspace** instead of *starting up*. A run with no ticket shows it in its
   title. Older Paperclip versions look exactly as before. (PLI-404)
 
+## 0.24.4
+
+- **The README and docs pictures match 0.24.** The demo screenshots were taken
+  before Need you began counting only what is addressed to you, so they showed
+  the old counts and the retention question in a lane. They are retaken from the
+  demo fixture: Needs you 13, the folded Unassigned and Company groups under the
+  lanes, and the per-company counts on the rail and board. No code changes.
+  (PLI-415)
+
+## 0.24.3
+
+- **The update button waits out npm instead of failing with `ETARGET`.**
+  Right after a release, npm can serve the new version's download before its
+  version list names it, and the host's npm cache keeps the old list for a few
+  minutes more. Clicking **Update** in that window failed with "No matching
+  version found". Tickler now checks the version list before it offers the
+  button. If the host's install still meets `ETARGET`, the chip goes back to
+  **Publishing…** with a short note and offers the button again a minute later;
+  no error is shown. The button is now the board's ok green, and Publishing is
+  quiet grey; yellow is kept for things that need you. Real failures (an
+  instance admin is required, or a new capability needs a reinstall) still show,
+  now in the alarm colour. (PLI-413)
+
+## 0.24.2
+
+- **The Decision pill is violet, not yellow.** It used the waiting ochre,
+  which made a task that only needs your answer look stalled. It now has its
+  own muted violet, the same family Paperclip uses for tasks in review.
+  (PLI-412)
+
+## 0.24.1
+
+- **A task waiting on your decision says Decision, not "Interrupted ·
+  resume".** Newer Paperclip marks a task whose agent asked you a question as
+  waiting on you with a `question` action, which Tickler did not know and
+  showed as **Interrupted · resume**. It now gets a filled **Decision** pill
+  with a gavel, and a task waiting on an approval gets **Decision · approve**.
+  In the queue's Kind grouping these rows sit with Questions and Approvals.
+  Paperclip's other new actions (billing, project access, unblock, confirm
+  stop) are named too, and an action Tickler does not know reads
+  **Interrupted · needs you** instead of guessing resume. (PLI-412)
+
+## 0.24.0
+
+- **Need-you counts what is for you, and matches Paperclip's badge.** On
+  Paperclip v2026.1214.0 or later, every item says who it is for. Need-you,
+  the board's columns and the toolbar count now include only items addressed
+  to you, as Paperclip's sidebar badge does. Items nobody owns yet sit in a
+  folded **Unassigned** group under the queue, where an agent's question has a
+  **Claim** button that makes it yours. Company-wide alerts sit in a folded
+  **Company** group. Neither group is counted, but Company alerts still turn
+  an org red and still raise alerts. Items addressed to someone else are no
+  longer listed. On an older Paperclip nothing changes. (PLI-404)
+
+## 0.23.4
+
+- **An org with more than 50 open items shows all of them.** Since Paperclip
+  v2026.1001.0 the attention feed sends 50 items at a time, and Tickler only
+  read the first 50. Everything after that was missing from the queue, from
+  Need-you, from the toolbar's Today count and from alerts. Tickler now asks
+  for the whole feed in one request, as Paperclip's own pages do. (PLI-404)
+
+## 0.23.3
+
+- **Links to Paperclip's newer pages keep their company.** Paperclip
+  v2026.1214.0 added Responsibilities, Cases and Status pages; a Tickler link
+  to one of them now gets the company prefix like any other board page. The
+  task status glyphs and badges are copied again from 1214 as well, so a task
+  Paperclip shows as **Monitoring** gets the same clock icon in Tickler. CI now
+  builds against v2026.1214.0. (PLI-404)
 - **The docs catch up with 0.23.1–0.23.2.** The README says the toolbar button
   counts what arrived today, and Configuration lists the copy of the last board
   Tickler keeps in your browser. (PLI-375)

@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { attentionApi } from "../host/api";
+import { attentionApi, authApi } from "../host/api";
 import { companiesListQueryOptions } from "../host/companies-query";
 import { queryKeys } from "../host/util";
 import { isDemoActive } from "../demo/demo-runtime";
@@ -83,12 +83,23 @@ export function useTicklerToolbarBadge(): TicklerToolbarBadge {
     })),
   });
 
+  // Who is signed in, so the count is what is for you, as Need-you is.
+  const session = useQuery({
+    queryKey: queryKeys.auth.session,
+    queryFn: () => authApi.getSession(),
+    enabled,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const viewerId = session.data?.user?.id ?? session.data?.session?.userId ?? null;
+
   const nowMs = Date.now();
   let count: TicklerTodayCount | null = null;
   if (enabled && companiesQuery.isSuccess && feeds.every((feed) => feed.isSuccess && feed.data)) {
     count = countToolbarToday(
       feeds.map((feed) => feed.data!),
       nowMs,
+      viewerId,
     );
   }
   return { setting, count };

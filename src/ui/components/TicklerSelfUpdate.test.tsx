@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { NPM_LAG_HOLD_MS } from "../lib/self-update";
 import { TicklerSelfUpdatePanel, TicklerUpdateChip } from "./TicklerSelfUpdate";
 
 function wrap(ui: ReactNode) {
@@ -18,10 +19,16 @@ function mockFetch(routes: {
   self?: unknown;
   /** Status npm gives the tarball `HEAD`; 404 is the window right after a release. */
   tarball?: number;
+  /** Versions in the install-form version list; defaults to naming `npm`. */
+  listed?: string[];
 }) {
   const fn = vi.fn(async (url: string) => {
     if (typeof url === "string" && url.endsWith(".tgz")) {
       return new Response(null, { status: routes.tarball ?? 200 });
+    }
+    if (url === "https://registry.npmjs.org/paperclip-plugin-tickler") {
+      const listed = routes.listed ?? [routes.npm ?? "0.0.0"];
+      return json(200, { versions: Object.fromEntries(listed.map((v) => [v, {}])) });
     }
     if (typeof url === "string" && url.startsWith("https://registry.npmjs.org")) {
       return json(200, { version: routes.npm ?? "0.0.0" });
@@ -128,6 +135,57 @@ describe("TicklerUpdateChip", () => {
       "https://registry.npmjs.org/paperclip-plugin-tickler/-/paperclip-plugin-tickler-0.7.1.tgz",
       expect.objectContaining({ method: "HEAD", credentials: "omit", cache: "no-store" }),
     );
+  });
+
+  it("holds back the button while npm's version list does not name it yet (PLI-413)", async () => {
+    mockFetch({ self: { version: "0.6.0", packagePath: null }, npm: "0.7.1", listed: ["0.6.0"] });
+    wrap(<TicklerUpdateChip />);
+    expect(await screen.findByText("Publishing 0.7.1…")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("goes back to Publishing, not an error, when the host's install meets ETARGET (PLI-413)", async () => {
+    mockFetch({
+      upgrade: {
+        status: 500,
+        body: {
+          error:
+            "npm install failed for paperclip-plugin-tickler@0.7.1: Error: Command failed: npm install " +
+            "paperclip-plugin-tickler@0.7.1 npm error code ETARGET npm error notarget No matching " +
+            "version found for paperclip-plugin-tickler@0.7.1.",
+        },
+      },
+    });
+    const onUpdated = vi.fn();
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      wrap(<TicklerUpdateChip check={AVAILABLE} onUpdated={onUpdated} />);
+      fireEvent.click(screen.getByRole("button", { name: /Update to 0\.7\.1/ }));
+
+      expect(await screen.findByText("Publishing 0.7.1…")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("npm has not caught up with 0.7.1 yet");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(onUpdated).not.toHaveBeenCalled();
+
+      // Nothing retries on its own; the button simply comes back to be clicked.
+      await vi.advanceTimersByTimeAsync(NPM_LAG_HOLD_MS);
+      expect(await screen.findByRole("button", { name: /Update to 0\.7\.1/ })).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("wears ok green when ready and quiet grey while publishing, never wait-yellow", () => {
+    const { unmount } = wrap(<TicklerUpdateChip check={AVAILABLE} />);
+    expect(screen.getByRole("button", { name: /Update to/ }).className).toContain("text-tickler-ok");
+    expect(screen.getByRole("button", { name: /Update to/ }).className).not.toContain("tickler-wait");
+    unmount();
+    wrap(<TicklerUpdateChip check={PUBLISHING} />);
+    const chip = screen.getByText("Publishing 0.7.1…");
+    expect(chip.className).toContain("text-muted-foreground");
+    expect(chip.className).not.toContain("tickler-wait");
   });
 
   it("offers nothing when the tarball check itself fails", async () => {

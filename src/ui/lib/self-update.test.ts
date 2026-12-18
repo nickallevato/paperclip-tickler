@@ -5,6 +5,7 @@ import {
   NPM_LATEST_URL,
   NPM_PACKAGE,
   checkSelfUpdate,
+  isVersionNotOnNpmYet,
   needsTarballCheck,
   npmTarballUrl,
 } from "./self-update";
@@ -87,5 +88,25 @@ describe("checkSelfUpdate", () => {
     // here checks a package nobody installs, and the button never appears.
     const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "../../../package.json"), "utf8"));
     expect(NPM_PACKAGE).toBe(pkg.name);
+  });
+});
+
+describe("isVersionNotOnNpmYet (PLI-413)", () => {
+  it("recognises npm's ETARGET as relayed by the host's upgrade", () => {
+    const relayed = new Error(
+      "npm install failed for paperclip-plugin-tickler@0.24.1: Error: Command failed: npm install " +
+        "paperclip-plugin-tickler@0.24.1 --prefix /home/paperclip/.paperclip/plugins --save " +
+        "--ignore-scripts npm error code ETARGET npm error notarget No matching version found for " +
+        "paperclip-plugin-tickler@0.24.1.",
+    );
+    expect(isVersionNotOnNpmYet(relayed)).toBe(true);
+    expect(isVersionNotOnNpmYet("No matching version found for x@1.0.0")).toBe(true);
+  });
+
+  it("leaves real failures to be reported", () => {
+    expect(isVersionNotOnNpmYet(null)).toBe(false);
+    expect(isVersionNotOnNpmYet(new Error("Instance admin required"))).toBe(false);
+    expect(isVersionNotOnNpmYet(new Error("introduces new capabilities"))).toBe(false);
+    expect(isVersionNotOnNpmYet(new Error("npm error code E404 Not Found"))).toBe(false);
   });
 });

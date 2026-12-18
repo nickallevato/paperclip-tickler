@@ -3,6 +3,13 @@
 One page per version, written for someone deciding whether to upgrade: what
 changed, what it means for them, and anything they have to do by hand.
 
+- [0.24.4](0.24.4.md) — the README and docs pictures match 0.24.
+- [0.24.3](0.24.3.md) — the update button waits out npm instead of failing with `ETARGET`.
+- [0.24.2](0.24.2.md) — the Decision pill is violet, not yellow.
+- [0.24.1](0.24.1.md)
+- [0.24.0](0.24.0.md) — need-you counts what is for you, and matches Paperclip's badge.
+- [0.23.4](0.23.4.md) — an org with more than 50 open items shows all of them.
+- [0.23.3](0.23.3.md) — links to Paperclip's newer pages keep their company; the docs catch up with 0.23.1–0.23.2.
 - [0.23.2](0.23.2.md) — the board comes up at once.
 - [0.23.1](0.23.1.md) — the toolbar button counts what arrived today.
 - [0.23.0](0.23.0.md) — the toolbar button counts what you have to decide today; the docs catch up with 0.21.0–0.22.0.
