@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.25.0
+
 - **A run that is still starting says which step it is on.** On Paperclip
   v2026.1214.0 or later, a Recent row whose agent has not begun yet shows the
   startup step beside its clock — *preparing workspace · 1m*, *connecting
