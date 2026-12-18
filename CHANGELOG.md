@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.24.4
+
 - **The README and docs pictures match 0.24.** The demo screenshots were taken
   before Need you began counting only what is addressed to you, so they showed
   the old counts and the retention question in a lane. They are retaken from the
