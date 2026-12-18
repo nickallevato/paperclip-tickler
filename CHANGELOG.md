@@ -5,6 +5,14 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **A run that is still starting says which step it is on.** On Paperclip
+  v2026.1214.0 or later, a Recent row whose agent has not begun yet shows the
+  startup step beside its clock — *preparing workspace · 1m*, *connecting
+  tools*, *resuming session* — in the same words as Paperclip's task thread,
+  and the Recent and capacity hover cards say **Starting · preparing
+  workspace** instead of *starting up*. A run with no ticket shows it in its
+  title. Older Paperclip versions look exactly as before. (PLI-404)
+
 ## 0.24.4
 
 - **The README and docs pictures match 0.24.** The demo screenshots were taken
