@@ -11,6 +11,15 @@ Short-form. The reader-facing write-up for each version is in
   the newer interruption actions; and Configuration explains the update chip's
   **Publishing…** wait. (PLI-414)
 
+## 0.24.4
+
+- **The README and docs pictures match 0.24.** The demo screenshots were taken
+  before Need you began counting only what is addressed to you, so they showed
+  the old counts and the retention question in a lane. They are retaken from the
+  demo fixture: Needs you 13, the folded Unassigned and Company groups under the
+  lanes, and the per-company counts on the rail and board. No code changes.
+  (PLI-415)
+
 ## 0.24.3
 
 - **The update button waits out npm instead of failing with `ETARGET`.**
