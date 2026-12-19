@@ -140,6 +140,14 @@ anything with nothing running shows the task's own status glyph instead. The
 figure on the right is how long the run has been going, or how long ago the task
 was last touched.
 
+On Paperclip v2026.1214.0 or later, a run that has been claimed but whose agent
+has not started yet names the step it is on beside that figure, in the words
+Paperclip's own task thread uses — *getting ready*, *waking up*, *preparing
+workspace*, *restoring session*, *connecting tools*, *starting agent* or
+*resuming session* — and its hover card reads *starting · preparing workspace*
+(and so on) rather than *starting up*. On older Paperclip the row shows just the
+figure, as before.
+
 One row per task, not per run: a retry queued behind a run still finishing is one
 line, showing the attempt being worked.
 

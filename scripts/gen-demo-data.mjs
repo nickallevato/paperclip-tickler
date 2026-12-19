@@ -109,7 +109,7 @@ const AGENTS = {
     ["Hollis", "ceo", "Chief Executive", "active"],
     ["Iris", "cto", "Chief Technology Officer", "active"],
     ["Jonas", "engineer", "Engineer, Ingest", "running"],
-    ["Kira", "designer", "Product Designer", "idle"],
+    ["Kira", "designer", "Product Designer", "running"],
     ["Lorne", "researcher", "Data Researcher", "running"],
     ["Mabel", "qa", "QA Engineer", "idle"],
   ],
@@ -208,7 +208,7 @@ const ISSUES = {
 };
 
 // ---------------------------------------------------------------------------
-// Live runs — [agentIndex, issueIndex, status, narration, lastSignOffset]
+// Live runs — [agentIndex, issueIndex, status, narration, lastSignOffset, startupStage?]
 // ---------------------------------------------------------------------------
 
 const RUNS = {
@@ -221,6 +221,9 @@ const RUNS = {
   globex: [
     [2, 0, "running", "Reproduced the drop with a 90-second late arrival window.", "-15s"],
     [4, 9, "running", "Heap dump captured. The wide-schema path allocates per row.", "-4m"],
+    // Just claimed and still starting up: Recent names the step (Paperclip
+    // v2026.1214.0's `startupStage`) instead of a bare live dot.
+    [3, 5, "running", null, "-20s", "preparing_workspace"],
   ],
   initech: [
     [3, 1, "running", "Adding an idempotency key to the payout retry path.", "-55s"],
@@ -393,14 +396,14 @@ function buildIssues(key, prefix) {
 }
 
 function buildRuns(key) {
-  return (RUNS[key] ?? []).map(([agentIdx, issueIdx, status, narration, lastSign], i) => ({
+  return (RUNS[key] ?? []).map(([agentIdx, issueIdx, status, narration, lastSign, startupStage = null], i) => ({
     id: id("run", `${key}-${i}`),
     status,
     invocationSource: "assignment",
     triggerDetail: null,
     contextCommentId: null,
     contextWakeCommentId: null,
-    startedAt: status === "queued" ? null : t(lastSign === "-38m" ? "-72m" : "-26m"),
+    startedAt: status === "queued" ? null : t(startupStage ? lastSign : lastSign === "-38m" ? "-72m" : "-26m"),
     finishedAt: null,
     createdAt: t("-80m"),
     agentId: agentId(key, agentIdx),
@@ -416,11 +419,13 @@ function buildRuns(key) {
     // deliberately quiet ones.
     lastUsefulActionAt: lastSign ? t(lastSign) : null,
     nextAction: null,
-    currentStatusMessage: narration ? null : "startup step: acp.handshake (1788ms)",
+    currentStatusMessage: narration || startupStage ? null : "startup step: acp.handshake (1788ms)",
     currentStatusUpdatedAt: lastSign ? t(lastSign) : null,
     currentToolName: narration ? "Edit" : null,
     lastAssistantSnippet: narration,
     lastEventAt: lastSign ? t(lastSign) : null,
+    startupStage,
+    startupSessionResumed: false,
   }));
 }
 

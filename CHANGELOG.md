@@ -5,11 +5,22 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
-- **The docs catch up with 0.24.0–0.24.3.** The README and Configuration say
+- **The docs catch up with 0.24.0–0.25.0.** The README and Configuration say
   Need-you and the toolbar count only what is for you, with Unassigned and
   Company groups and **Claim**; the board guide lists the **Decision** pill and
-  the newer interruption actions; and Configuration explains the update chip's
-  **Publishing…** wait. (PLI-414)
+  the newer interruption actions; the README's Recent mentions 0.25.0's startup
+  step; and Configuration explains the update chip's **Publishing…** wait.
+  (PLI-414)
+
+## 0.25.0
+
+- **A run that is still starting says which step it is on.** On Paperclip
+  v2026.1214.0 or later, a Recent row whose agent has not begun yet shows the
+  startup step beside its clock — *preparing workspace · 1m*, *connecting
+  tools*, *resuming session* — in the same words as Paperclip's task thread,
+  and the Recent and capacity hover cards say **Starting · preparing
+  workspace** instead of *starting up*. A run with no ticket shows it in its
+  title. Older Paperclip versions look exactly as before. (PLI-404)
 
 ## 0.24.4
 

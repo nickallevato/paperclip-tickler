@@ -237,7 +237,9 @@
           "currentStatusUpdatedAt": "@t:-40s",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Backfilling 14 of 31 telemetry partitions — Denver is the slow one.",
-          "lastEventAt": "@t:-40s"
+          "lastEventAt": "@t:-40s",
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-acme-1",
@@ -263,7 +265,9 @@
           "currentStatusUpdatedAt": "@t:-2m",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Profiling the solver; the blowup starts around 380 stops.",
-          "lastEventAt": "@t:-2m"
+          "lastEventAt": "@t:-2m",
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-acme-2",
@@ -289,7 +293,9 @@
           "currentStatusUpdatedAt": "@t:-25m",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Re-running the dock handoff suite for the fifth time to catch the flake.",
-          "lastEventAt": "@t:-25m"
+          "lastEventAt": "@t:-25m",
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-acme-3",
@@ -315,7 +321,9 @@
           "currentStatusUpdatedAt": null,
           "currentToolName": null,
           "lastAssistantSnippet": null,
-          "lastEventAt": null
+          "lastEventAt": null,
+          "startupStage": null,
+          "startupSessionResumed": false
         }
       ],
       "heartbeatRuns": [
@@ -1712,7 +1720,7 @@
         "companyId": "demo-company-globex",
         "agents": {
           "active": 6,
-          "running": 2,
+          "running": 3,
           "paused": 0,
           "error": 0
         },
@@ -1833,7 +1841,9 @@
           "currentStatusUpdatedAt": "@t:-15s",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Reproduced the drop with a 90-second late arrival window.",
-          "lastEventAt": "@t:-15s"
+          "lastEventAt": "@t:-15s",
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-globex-1",
@@ -1859,7 +1869,37 @@
           "currentStatusUpdatedAt": "@t:-4m",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Heap dump captured. The wide-schema path allocates per row.",
-          "lastEventAt": "@t:-4m"
+          "lastEventAt": "@t:-4m",
+          "startupStage": null,
+          "startupSessionResumed": false
+        },
+        {
+          "id": "demo-run-globex-2",
+          "status": "running",
+          "invocationSource": "assignment",
+          "triggerDetail": null,
+          "contextCommentId": null,
+          "contextWakeCommentId": null,
+          "startedAt": "@t:-20s",
+          "finishedAt": null,
+          "createdAt": "@t:-80m",
+          "agentId": "demo-agent-globex-3",
+          "agentName": "Kira",
+          "adapterType": "claude_local",
+          "logBytes": 48120,
+          "lastOutputBytes": 2140,
+          "issueId": "demo-issue-globex-5",
+          "livenessReason": null,
+          "continuationAttempt": 0,
+          "lastUsefulActionAt": "@t:-20s",
+          "nextAction": null,
+          "currentStatusMessage": null,
+          "currentStatusUpdatedAt": "@t:-20s",
+          "currentToolName": null,
+          "lastAssistantSnippet": null,
+          "lastEventAt": "@t:-20s",
+          "startupStage": "preparing_workspace",
+          "startupSessionResumed": false
         }
       ],
       "heartbeatRuns": [
@@ -2380,7 +2420,7 @@
           "role": "designer",
           "title": "Product Designer",
           "icon": null,
-          "status": "idle",
+          "status": "running",
           "reportsTo": "demo-agent-globex-0",
           "capabilities": null,
           "adapterType": "claude_local",
@@ -2927,7 +2967,7 @@
         {
           "agentId": "demo-agent-globex-3",
           "agentName": "Kira",
-          "agentStatus": "idle",
+          "agentStatus": "running",
           "costCents": 11150,
           "inputTokens": 3670000,
           "cachedInputTokens": 1640000,
@@ -3128,7 +3168,9 @@
           "currentStatusUpdatedAt": "@t:-55s",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Adding an idempotency key to the payout retry path.",
-          "lastEventAt": "@t:-55s"
+          "lastEventAt": "@t:-55s",
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-initech-1",
@@ -3154,7 +3196,9 @@
           "currentStatusUpdatedAt": "@t:-8m",
           "currentToolName": "Edit",
           "lastAssistantSnippet": "Drafting the audit log retention policy against the PCI checklist.",
-          "lastEventAt": "@t:-8m"
+          "lastEventAt": "@t:-8m",
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-initech-2",
@@ -3180,7 +3224,9 @@
           "currentStatusUpdatedAt": null,
           "currentToolName": null,
           "lastAssistantSnippet": null,
-          "lastEventAt": null
+          "lastEventAt": null,
+          "startupStage": null,
+          "startupSessionResumed": false
         },
         {
           "id": "demo-run-initech-3",
@@ -3206,7 +3252,9 @@
           "currentStatusUpdatedAt": "@t:-38m",
           "currentToolName": null,
           "lastAssistantSnippet": null,
-          "lastEventAt": "@t:-38m"
+          "lastEventAt": "@t:-38m",
+          "startupStage": null,
+          "startupSessionResumed": false
         }
       ],
       "heartbeatRuns": [

@@ -88,7 +88,8 @@ asking for it, it keeps running in Paperclip, and **N hidden** in the header bri
 
 <img src="https://raw.githubusercontent.com/nickallevato/paperclip-tickler/main/docs/screenshots/left-rail.png" alt="The left rail: the Orgs list with hourly token bars, then Recent, Portfolio and Routines" width="424">
 
-**Recent** — what's been touched lately, live rows first. A task stopped until you act says
+**Recent** — what's been touched lately, live rows first. A run still starting up names its
+step beside its clock (*preparing workspace · 1m*). A task stopped until you act says
 **Interrupted · reconnect** (or whichever action it needs) and is in the queue too; one whose
 agent is waiting on your answer or approval says **Decision**; one Paperclip is retrying says
 **Recovering**. Hover a row for the ticket, its status, and the agent's own last

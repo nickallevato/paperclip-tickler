@@ -235,7 +235,7 @@ export const decisionTriageApi = {
  * Those two are typed by indexing into `HeartbeatRun`, which drags in a long
  * chain of host-internal run types. Tickler reads neither — it uses id, status,
  * invocationSource, triggerDetail, startedAt, createdAt, agentName, issueId,
- * currentStatusMessage, and nextAction — so they are omitted rather than
+ * currentStatusMessage, nextAction and startupStage — so they are omitted rather than
  * vendored along with their whole dependency chain.
  */
 export interface LiveRunForIssue {
@@ -263,6 +263,15 @@ export interface LiveRunForIssue {
   currentToolName?: string | null;
   lastAssistantSnippet?: string | null;
   lastEventAt?: string | null;
+  /**
+   * The startup step a running run is on, between its claim and the agent's
+   * first turn (Paperclip v2026.1214.0+, `RunStartupStage` in core) — e.g.
+   * `preparing_workspace`. Null once the agent's turn starts; absent on older
+   * hosts. A plain string, so a stage added upstream cannot break the type.
+   */
+  startupStage?: string | null;
+  /** With `startupStage: "starting_agent"`: the agent is resuming a saved session. */
+  startupSessionResumed?: boolean;
   /**
    * The run is on a private task this user cannot read (Paperclip
    * v2026.1023.0+). The host sends a locked row: identity, status and timing

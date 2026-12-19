@@ -47,15 +47,62 @@ export function humanStatus(run: LiveRunForIssue): string | null {
   return null;
 }
 
+/**
+ * The host's words for each startup step (`RUN_STARTUP_STAGE_LABELS` in
+ * Paperclip's ui/src/components/task-chat/run-startup-stage.ts), so a run reads
+ * the same here as in its task thread. Keyed by plain string: a stage added
+ * upstream falls back to "Starting up" rather than failing to compile.
+ */
+const RUN_STARTUP_STAGE_LABELS: Readonly<Record<string, string>> = {
+  getting_ready: "Getting ready",
+  starting_environment: "Waking up",
+  preparing_workspace: "Preparing workspace",
+  restoring_session: "Restoring session",
+  connecting_tools: "Connecting tools",
+  starting_agent: "Starting agent",
+};
+
+/**
+ * The host's own label for the startup step a running run is on —
+ * "Preparing workspace", "Resuming session" — or null when there is none: the
+ * run is queued, its agent's turn has begun, or the host predates
+ * `startupStage` (before v2026.1214.0). A stage this table does not know yet
+ * reads "Starting up".
+ */
+export function startupStep(run: LiveRunForIssue): string | null {
+  const stage = run.startupStage;
+  if (run.status !== "running" || !stage) return null;
+  if (stage === "starting_agent" && run.startupSessionResumed) return "Resuming session";
+  return RUN_STARTUP_STAGE_LABELS[stage] ?? "Starting up";
+}
+
+/**
+ * Which startup step a running run is on, as "Starting · preparing workspace",
+ * or null when there is none to name: the run is queued, its agent's turn has
+ * begun, or the host predates `startupStage` (before v2026.1214.0) — in which
+ * case every caller says exactly what it said before.
+ *
+ * "Starting agent" and "Resuming session" (the host's word for starting an
+ * agent on a saved session) stand alone: "Starting · starting agent" says the
+ * same word twice; so does an unknown stage's "Starting up".
+ */
+export function startupStageLabel(run: LiveRunForIssue): string | null {
+  const step = startupStep(run);
+  if (!step) return null;
+  return /^(starting|resuming)\b/i.test(step) ? step : `Starting · ${step.toLowerCase()}`;
+}
+
 /** True while the run has only reported runtime setup so far. */
 export function isStartingUp(run: LiveRunForIssue): boolean {
-  return !run.lastAssistantSnippet?.trim() && !!run.currentStatusMessage?.trim() && isRuntimeStatus(run.currentStatusMessage);
+  if (run.lastAssistantSnippet?.trim()) return false;
+  if (startupStageLabel(run)) return true;
+  return !!run.currentStatusMessage?.trim() && isRuntimeStatus(run.currentStatusMessage);
 }
 
 /**
  * A run's live narration, most human first: what the agent last said, then
  * a readable status line, then its planned next step, then the ticket title,
- * and last of all what the run is doing.
+ * then the startup step it is on, and last of all what the run is doing.
  *
  * Never `triggerDetail` or `invocationSource`. Those are the wake's plumbing —
  * "system", "assignment", "automation" — and nearly every run carries the same
@@ -72,6 +119,7 @@ export function runNarration(run: LiveRunForIssue, issue: Issue | undefined): st
     humanStatus(run) ||
     run.nextAction?.trim() ||
     issue?.title ||
+    startupStageLabel(run) ||
     (runPhase(run) === "queued" ? "Waiting for a runner" : "Working")
   );
 }

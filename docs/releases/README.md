@@ -3,6 +3,7 @@
 One page per version, written for someone deciding whether to upgrade: what
 changed, what it means for them, and anything they have to do by hand.
 
+- [0.25.0](0.25.0.md) — a run that is still starting says which step it is on.
 - [0.24.4](0.24.4.md) — the README and docs pictures match 0.24.
 - [0.24.3](0.24.3.md) — the update button waits out npm instead of failing with `ETARGET`.
 - [0.24.2](0.24.2.md) — the Decision pill is violet, not yellow.
