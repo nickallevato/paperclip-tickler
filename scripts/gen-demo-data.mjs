@@ -893,6 +893,98 @@ function buildInteractions(key) {
 }
 
 // ---------------------------------------------------------------------------
+// Decision history — "Handled this week" (PLI-404)
+// ---------------------------------------------------------------------------
+
+/**
+ * [sourceKind, issueIndex|null, status, at, by, extra] — what
+ * `/attention/history?scope=mine` would answer. `by` is "me" (the demo user),
+ * "other" (someone who handled a card for you) or null (nobody: it expired).
+ * `extra` is the decision's chosen option, or an approval's title and type.
+ *
+ * The mix is deliberate: the strip has to drop the rows that are "mine" only
+ * because they were *for* you, and the router has to drop the one older than a
+ * week — so both are here. Umbra has none, so an org with an empty week is on
+ * show too.
+ */
+const HANDLED = {
+  acme: [
+    ["issue_thread_interaction", 2, "answered", "-3h", "me"],
+    ["decision", 7, "decided", "-1d", "me", "Retire it after the Q3 freeze"],
+    ["issue_thread_interaction", 6, "accepted", "-2d", "me"],
+    ["issue_thread_interaction", 10, "expired", "-4d", null],
+    ["issue_thread_interaction", 3, "accepted", "-9d", "me"],
+  ],
+  globex: [
+    ["approval", null, "approved", "-5h", "me", { title: "Hire a data researcher", type: "hire_agent" }],
+    ["issue_thread_interaction", 3, "rejected", "-2d", "me"],
+    ["issue_thread_interaction", 1, "answered", "-1d", "other"],
+  ],
+  initech: [
+    ["issue_thread_interaction", 4, "accepted", "-30m", "me"],
+    ["approval", null, "approved", "-1d", "me", { title: "Raise the Payout rails budget", type: "budget_override_required" }],
+    ["decision", 3, "decided", "-3d", "me", "Rotate quarterly, keep two keys live"],
+    ["approval", null, "rejected", "-6d", "me", { title: "Hire a second ledger engineer", type: "hire_agent" }],
+  ],
+  umbra: [],
+};
+
+/** The host's labels and verbs, as `server/src/services/decision-history.ts` writes them. */
+const HISTORY_LABELS = { accepted: "Approved", rejected: "Changes requested", answered: "Answers recorded", expired: "Expired" };
+const INTERACTION_ACTIONS = { accepted: "approved", rejected: "changes_requested", answered: "answered" };
+
+function buildDecisionHistory(key, prefix) {
+  const issues = ISSUES[key] ?? [];
+  return (HANDLED[key] ?? []).map(([sourceKind, issueIdx, status, at, by, extra], i) => {
+    const sourceId = id(sourceKind === "issue_thread_interaction" ? "past-interaction" : `past-${sourceKind}`, `${key}-${i}`);
+    const issue = issueIdx === null ? null : { id: issueId(key, issueIdx), identifier: `${prefix}-${100 + issueIdx}`, title: issues[issueIdx][0] };
+    const resolvedByUserId = by === "me" ? id("user", "demo") : by === "other" ? id("user", "riley") : null;
+    let title = issue?.title ?? "Approval";
+    let label = HISTORY_LABELS[status] ?? "Decision recorded";
+    let action = null;
+    let href = issue ? `/${prefix}/issues/${issue.identifier}#interaction-${sourceId}` : null;
+    if (sourceKind === "issue_thread_interaction") {
+      if (resolvedByUserId && INTERACTION_ACTIONS[status]) action = { outcome: INTERACTION_ACTIONS[status], detail: null };
+    } else if (sourceKind === "decision") {
+      label = extra;
+      action = { outcome: "decided", detail: extra };
+      href = `/${prefix}/issues/${issue.identifier}#decision-${sourceId}`;
+    } else {
+      title = extra.title;
+      const budget = extra.type === "budget_override_required";
+      const verb = budget ? (status === "approved" ? "limit_raised" : "kept_paused") : status;
+      label = budget ? (status === "approved" ? "Limit raised" : "Kept paused") : status === "approved" ? "Approved" : "Rejected";
+      action = { outcome: verb, detail: null };
+      href = `/${prefix}/approvals/${sourceId}`;
+    }
+    return {
+      id: `${sourceKind}:${sourceId}`,
+      sourceKind,
+      sourceId,
+      issueId: issue?.id ?? null,
+      issueIdentifier: issue?.identifier ?? null,
+      issueTitle: issue?.title ?? null,
+      agentId: agentId(key, 0),
+      agentName: null,
+      projectId: null,
+      projectName: null,
+      title,
+      outcome: status,
+      resultOutcome: null,
+      label,
+      action,
+      reason: null,
+      resolvedAt: t(at),
+      resolvedByUserId,
+      resolvedByAgentId: null,
+      handledForUserId: by === "other" ? id("user", "demo") : null,
+      href,
+      target: null,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Assemble
 // ---------------------------------------------------------------------------
 
@@ -928,6 +1020,7 @@ for (const spec of COMPANIES) {
     routines: buildRoutines(key, prefix),
     costsByAgent: buildCosts(key),
     timeline: buildTimeline(key),
+    decisionHistory: buildDecisionHistory(key, prefix),
     sidebarBadges: {
       inbox: attention.items.length,
       approvals: approvals.length,
