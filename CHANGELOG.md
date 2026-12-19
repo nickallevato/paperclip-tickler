@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.26.0
+
 - **Handled this week.** A folded line at the foot of Needs you counts the
   decisions you made in the last seven days, across every org — open it to see
   each one: the task, what you did (in Paperclip's own words), the org, and
