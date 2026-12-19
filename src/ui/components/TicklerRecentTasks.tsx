@@ -12,7 +12,7 @@ import type { TicklerRecentTask, TicklerRecentTasks as TicklerRecentTasksModel }
 import { classifyInterruption } from "../lib/interruption";
 import { TicklerInterruptionChip } from "./TicklerInterruptionChip";
 import type { TicklerRailPaneBudget } from "../lib/rail-budget";
-import { elapsedLabel, humanStatus, isStartingUp, runNarration } from "../lib/runs";
+import { elapsedLabel, humanStatus, isStartingUp, runNarration, startupStageLabel, startupStep } from "../lib/runs";
 import { LiveDot, QueuedDot } from "./LiveDot";
 import { TicklerLink } from "./TicklerLink";
 import { railPaneBox, TicklerRailExpand, TicklerRailMore } from "./TicklerRailPane";
@@ -68,6 +68,8 @@ function TaskDetail({ company, issue, run, phase, atMs, nowMs }: TicklerRecentTa
   const queued = phase === "queued";
   const summary = run && !queued ? (humanStatus(run) ?? run.nextAction?.trim() ?? null) : null;
   const startingUp = !summary && run !== undefined && isStartingUp(run);
+  // Paperclip v2026.1214.0+ names the startup step; older hosts leave this null.
+  const stage = startingUp ? startupStageLabel(run) : null;
   return (
     <div className={cn("flex flex-col gap-2", BODY)}>
       <div className="flex items-start gap-2">
@@ -85,9 +87,11 @@ function TaskDetail({ company, issue, run, phase, atMs, nowMs }: TicklerRecentTa
             <p className="italic text-muted-foreground">
               {queued
                 ? "queued — waiting for a runner, no agent on it yet"
-                : startingUp
-                  ? "starting up — nothing to report yet"
-                  : "working — nothing reported yet"}
+                : stage
+                  ? `${stage.toLowerCase()} — nothing to report yet`
+                  : startingUp
+                    ? "starting up — nothing to report yet"
+                    : "working — nothing reported yet"}
             </p>
           )}
           {issue?.description?.trim() && <p className="line-clamp-4 text-muted-foreground">{plainText(issue.description)}</p>}
@@ -123,6 +127,9 @@ function TaskRow({ task, nowMs }: { task: TicklerRecentTask; nowMs: number }) {
   // the strip used to put on its pill, under the name of the agent it is for.
   const title = issue?.title ?? (run ? `${run.agentName} · ${runNarration(run, undefined)}` : "");
   const interruption = issue ? classifyInterruption(issue) : null;
+  // A run still starting up names its step beside the clock (Paperclip
+  // v2026.1214.0+). A row without a ticket already says it in its title.
+  const step = issue && run && phase === "working" ? startupStep(run) : null;
   const body = (
     <span className="flex min-w-0 items-center gap-2">
       <CompanyPatternIcon
@@ -150,7 +157,9 @@ function TaskRow({ task, nowMs }: { task: TicklerRecentTask; nowMs: number }) {
         {run
           ? phase === "queued"
             ? `queued ${elapsedLabel(run, nowMs)}`
-            : elapsedLabel(run, nowMs)
+            : step
+              ? `${step.toLowerCase()} · ${elapsedLabel(run, nowMs)}`
+              : elapsedLabel(run, nowMs)
           : formatAgeMinutes(ageMinutes(atMs, nowMs))}
       </span>
     </span>

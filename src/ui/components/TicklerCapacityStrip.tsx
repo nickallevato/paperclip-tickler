@@ -13,7 +13,7 @@ import {
   type TicklerSquare,
   type TicklerSquareState,
 } from "../lib/capacity";
-import { elapsedLabel, humanStatus, isStartingUp, runNarration } from "../lib/runs";
+import { elapsedLabel, humanStatus, isStartingUp, runNarration, startupStageLabel } from "../lib/runs";
 
 const MICRO = "text-[length:var(--tickler-fs-micro,11px)] leading-[1.45]";
 const BODY = "text-[length:var(--tickler-fs-body,14px)] leading-[1.45]";
@@ -114,7 +114,10 @@ function SquareDetail({
                 ? "Waiting for a runner; no agent is on it yet."
                 : run.redacted
                   ? "Working on a private task you cannot read."
-                  : (humanStatus(run) ?? (isStartingUp(run) ? "Starting up — nothing to report yet." : "Working — nothing reported yet."))}
+                  : (humanStatus(run) ??
+                    (isStartingUp(run)
+                      ? `${startupStageLabel(run) ?? "Starting up"} — nothing to report yet.`
+                      : "Working — nothing reported yet."))}
           </p>
           <p className={cn("text-muted-foreground", MICRO)}>
             {company.name} ·{" "}

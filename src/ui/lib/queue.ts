@@ -9,6 +9,7 @@ import type {
   RoutineListItem,
 } from "@paperclipai/shared";
 import type { LiveRunForIssue } from "../host/api";
+import { attentionAudience, type TicklerAudience } from "./audience";
 import { deriveUserInterruptions, type TicklerInterruptionClass } from "./interruption";
 import { isRunActive, runPhase, type RunPhase } from "./runs";
 import {
@@ -59,6 +60,14 @@ interface TicklerQueueItemBase {
   decideBy: string | null;
   /** Server-side snooze, ISO; the item hides until then outside the Snoozed lane. */
   snoozedUntil: string | null;
+  /**
+   * Who it is for (lib/audience). Only `mine` is in the lanes and the counts;
+   * Unassigned and Company items wait in their own groups under them, the
+   * way the host keeps them out of For you. Tickler's own rows — heartbeat,
+   * routines, interruptions — are always `mine`. Items for somebody else are
+   * not in the queue at all.
+   */
+  audience?: Exclude<TicklerAudience, "other">;
 }
 
 export type TicklerQueueItem =
@@ -115,6 +124,8 @@ export function deriveQueueItems(input: {
   routines: ReadonlyArray<RoutineListItem>;
   /** Optional; lets attention rows name the issue behind a thread interaction. */
   issues?: ReadonlyArray<Issue>;
+  /** The signed-in user, for each item's audience; null while loading. */
+  viewerId?: string | null;
   nowMs: number;
 }): TicklerQueueItem[] {
   const items: TicklerQueueItem[] = [];
@@ -130,7 +141,10 @@ export function deriveQueueItems(input: {
 
   for (const approval of input.approvals) {
     const twin = approvalTwin.get(approval.id);
+    const audience = twin ? attentionAudience(twin, input.viewerId) : "mine";
+    if (audience === "other") continue;
     items.push({
+      audience,
       triage: { sourceKind: "approval", sourceId: approval.id },
       decideBy: twin?.decideBy ?? null,
       snoozedUntil: twin?.snoozedUntil ?? null,
@@ -154,8 +168,11 @@ export function deriveQueueItems(input: {
   // are skipped here — the same exclusion deriveActionable makes.
   for (const item of input.attention?.items ?? []) {
     if (item.dismissal || item.sourceKind === "approval") continue;
+    const audience = attentionAudience(item, input.viewerId);
+    if (audience === "other") continue;
     const { bucket, rank } = attentionBucket(item.severity);
     items.push({
+      audience,
       triage: { sourceKind: item.sourceKind, sourceId: item.subject.id },
       decideBy: item.decideBy ?? null,
       snoozedUntil: item.snoozedUntil ?? null,
@@ -258,6 +275,40 @@ export function deriveQueueItems(input: {
  * the bucket, then the rank inside it — always wins; this only decides which
  * of two equally urgent items you see first.
  */
+/** True for the items Need-you is made of: everything but Unassigned and Company. */
+export function isQueueItemMine(item: Pick<TicklerQueueItem, "audience">): boolean {
+  return (item.audience ?? "mine") === "mine";
+}
+
+/**
+ * The two groups that sit under the lanes, whatever the grouping: what nobody
+ * owns yet (each can be claimed or answered) and the company-wide alerts.
+ * Neither is counted in Need-you, and both start folded so they read as a
+ * count until opened. Empty ones are omitted.
+ */
+export function audienceGroups(
+  items: ReadonlyArray<TicklerQueueItem>,
+  sort: TicklerQueueSort = "oldest",
+): TicklerQueueGroup[] {
+  const sorted = [...items].sort((a, b) => compareQueueItems(a, b, sort));
+  return (
+    [
+      { audience: "unassigned", label: "Unassigned" },
+      { audience: "company", label: "Company" },
+    ] as const
+  )
+    .map(({ audience, label }) => ({
+      key: `audience:${audience}`,
+      label,
+      bucket: null,
+      company: null,
+      folded: true,
+      audience,
+      items: sorted.filter((item) => item.audience === audience),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
 export type TicklerQueueSort = "oldest" | "newest";
 
 export const TICKLER_QUEUE_SORT_STORAGE_KEY = "tickler.queueSort";
@@ -356,6 +407,10 @@ export function queueItemKind(item: TicklerQueueItem): TicklerQueueKind {
     case "routine":
       return "routines";
     case "interruption":
+      // A task waiting on your answer or approval is a decision, grouped with
+      // the questions and approvals it is, not with the broken runs.
+      if (item.interruption.decision === "question") return "questions";
+      if (item.interruption.decision === "approval") return "approvals";
       return "interrupted";
     default: {
       const source = item.item.sourceKind;
@@ -607,6 +662,8 @@ export interface TicklerQueueGroup {
   folded?: boolean;
   /** Set on decide-by groups. */
   lane?: TicklerDecideLane;
+  /** Set on the Unassigned and Company groups (audienceGroups). */
+  audience?: "unassigned" | "company";
 }
 
 /**

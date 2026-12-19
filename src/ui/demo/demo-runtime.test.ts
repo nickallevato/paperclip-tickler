@@ -121,6 +121,18 @@ describe("writes", () => {
     expect(row()).toBeUndefined();
   });
 
+  it("claims the Unassigned question for the demo user", () => {
+    type Feed = { items: Array<{ sourceKind: string; subject: { id: string }; audience?: { kind: string; userId: string | null } }> };
+    const [company, target] = FIXTURE.companyOrder
+      .map((id) => [id, (FIXTURE.byCompany[id].attention as Feed).items.find((item) => item.audience?.kind === "pool")] as const)
+      .find(([, item]) => item)!;
+    demoRespond("POST", `/companies/${company}/attention/${target!.sourceKind}/${target!.subject.id}/claim`);
+    const row = (demoRespond("GET", `/companies/${company}/attention`) as Feed).items.find(
+      (item) => item.subject.id === target!.subject.id,
+    );
+    expect(row?.audience).toMatchObject({ kind: "user", userId: FIXTURE.session.user.id });
+  });
+
   it("resolves an interaction and drops its attention row", () => {
     const issueId = Object.keys(FIXTURE.interactionsByIssue)[0];
     const interaction = FIXTURE.interactionsByIssue[issueId][0];

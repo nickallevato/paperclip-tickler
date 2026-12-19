@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Company } from "@paperclipai/shared";
 import { TicklerQueue } from "./TicklerQueue";
 import {
+  audienceGroups,
   countQueueByAge,
   deriveQueueItems,
   filterQueueByAge,
@@ -17,10 +18,12 @@ import {
 
 const mockApprovalsApi = vi.hoisted(() => ({ approve: vi.fn(), reject: vi.fn(), listIssues: vi.fn() }));
 const mockIssuesApi = vi.hoisted(() => ({ acceptInteraction: vi.fn(), rejectInteraction: vi.fn(), listInteractions: vi.fn() }));
+const mockAttentionApi = vi.hoisted(() => ({ list: vi.fn(), claim: vi.fn() }));
 vi.mock("../host/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../host/api")>()),
   approvalsApi: mockApprovalsApi,
   issuesApi: mockIssuesApi,
+  attentionApi: mockAttentionApi,
 }));
 vi.mock("../host/shims", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../host/shims")>()),
@@ -520,6 +523,107 @@ describe("TicklerQueue age chips", () => {
     const root = renderChips("week");
     expect(container.querySelectorAll("[data-queue-item]")).toHaveLength(0);
     expect(container.textContent).toContain("Nothing here from the last week");
+    act(() => root.unmount());
+  });
+});
+
+describe("TicklerQueue Unassigned and Company", () => {
+  let container: HTMLDivElement;
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    mockAttentionApi.claim.mockResolvedValue({ alreadyClaimed: false });
+  });
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.clearAllMocks();
+  });
+
+  const others = deriveQueueItems({
+    companyId: "c1",
+    approvals: [],
+    attention: {
+      items: [
+        {
+          id: "pooled",
+          severity: "high",
+          sourceKind: "issue_thread_interaction",
+          activityAt: at(20),
+          dismissal: null,
+          subject: { kind: "interaction", id: "int-9", title: "Which window?", identifier: null, href: null, metadata: {} },
+          whyNow: "Which window?",
+          detail: null,
+          audience: { kind: "pool", userId: null, reason: "none" },
+        },
+        {
+          id: "ops",
+          severity: "high",
+          sourceKind: "agent_error_alert",
+          activityAt: at(40),
+          dismissal: null,
+          subject: { kind: "agent", id: "ag-1", title: "Adapter login expired", identifier: null, href: null },
+          whyNow: "Adapter login expired",
+          detail: null,
+          audience: { kind: "company", userId: null, reason: "none" },
+        },
+      ],
+    } as never,
+    agents: [],
+    routines: [],
+    viewerId: "me",
+    nowMs: NOW,
+  });
+
+  it("says nothing needs you, lists both groups folded under it, and claims from Unassigned", async () => {
+    const onActed = vi.fn();
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <TicklerQueue
+              groups={audienceGroups(others)}
+              summary={summarizeQueue([], NOW)}
+              grouping="decide"
+              onGrouping={vi.fn()}
+              sort="oldest"
+              onSort={vi.fn()}
+              ageFilter="all"
+              onAgeFilter={vi.fn()}
+              ageCounts={countQueueByAge([], NOW)}
+              companiesById={{ c1: acme }}
+              nowMs={NOW}
+              onActed={onActed}
+            />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+    });
+    expect(container.textContent).toContain("Nothing needs you right now.");
+    expect(container.textContent).toContain("nobody owns these yet — not counted");
+    expect(container.textContent).toContain("company-wide alerts — not counted");
+    expect(container.querySelector("[data-queue-item]")).toBeNull();
+
+    const unassigned = container.querySelector('[data-queue-group="audience:unassigned"] button[aria-expanded]') as HTMLButtonElement;
+    await act(async () => {
+      unassigned.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    const claim = container.querySelector('[data-queue-item="attention:pooled"] [data-queue-claim]') as HTMLButtonElement;
+    expect(claim).not.toBeNull();
+    await act(async () => {
+      claim.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(mockAttentionApi.claim).toHaveBeenCalledWith("c1", "issue_thread_interaction", "int-9");
+    expect(onActed).toHaveBeenCalledWith("c1");
+
+    const company = container.querySelector('[data-queue-group="audience:company"] button[aria-expanded]') as HTMLButtonElement;
+    await act(async () => {
+      company.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    // A company alert cannot be claimed: it has no addressee to store.
+    expect(container.querySelector('[data-queue-item="attention:ops"]')).not.toBeNull();
+    expect(container.querySelector('[data-queue-item="attention:ops"] [data-queue-claim]')).toBeNull();
     act(() => root.unmount());
   });
 });

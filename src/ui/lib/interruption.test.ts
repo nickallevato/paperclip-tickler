@@ -34,15 +34,42 @@ describe("classifyInterruption", () => {
       ["reconnect", "Interrupted · reconnect"],
       ["choose_model", "Interrupted · choose model"],
       ["assign_agent", "Interrupted · assign agent"],
-      ["approval", "Interrupted · approval"],
       ["budget", "Interrupted · budget"],
       ["resume", "Interrupted · resume"],
+      ["provider_billing", "Interrupted · billing"],
+      ["project_access", "Interrupted · project access"],
+      ["unblock", "Interrupted · unblock"],
+      ["confirm_owner_stop", "Interrupted · confirm stop"],
+      ["confirm_run_stopped", "Interrupted · confirm stop"],
       [null, "Interrupted · resume"],
     ];
     for (const [action, chip] of cases) {
-      expect(classifyInterruption(issue("a", waiting(action))), String(action)).toMatchObject({ kind: "needs_you", chip });
+      const found = classifyInterruption(issue("a", waiting(action)));
+      expect(found, String(action)).toMatchObject({ kind: "needs_you", chip });
+      expect(found && "decision" in found ? found.decision : undefined, String(action)).toBeUndefined();
     }
     expect(classifyInterruption(issue("a", waiting("reconnect")))?.title).toContain("Reconnect account");
+  });
+
+  it("calls a task waiting on your answer or approval a decision, not an interruption", () => {
+    expect(classifyInterruption(issue("a", waiting("question")))).toMatchObject({
+      kind: "needs_you",
+      chip: "Decision",
+      decision: "question",
+    });
+    expect(classifyInterruption(issue("a", waiting("approval")))).toMatchObject({
+      kind: "needs_you",
+      chip: "Decision · approve",
+      decision: "approval",
+    });
+    expect(classifyInterruption(issue("a", waiting("question")))?.title).toMatch(/decide/);
+  });
+
+  it("does not guess resume for an action this build does not know", () => {
+    expect(classifyInterruption(issue("a", waiting("some_future_action")))).toMatchObject({
+      kind: "needs_you",
+      chip: "Interrupted · needs you",
+    });
   });
 
   it("keeps the host's own recovery quiet, with the next try in the tooltip", () => {
@@ -106,5 +133,22 @@ describe("deriveUserInterruptions", () => {
     expect(decideLane(first, Date.now())).toBe("alerts");
     // The question on "asked" stays a question row; it is not queued twice.
     expect(items.filter((item) => item.id.includes("asked"))).toHaveLength(1);
+  });
+
+  it("groups a task waiting on your decision with the questions and approvals", () => {
+    const items = deriveQueueItems({
+      companyId: "c1",
+      approvals: [],
+      attention: feed([]),
+      agents: [] as Agent[],
+      routines: [],
+      issues: [issue("q", waiting("question")), issue("ap", waiting("approval"))],
+      nowMs: Date.parse("2026-11-09T12:00:00.000Z"),
+    });
+    const rows = items.filter((item) => item.kind === "interruption");
+    expect(rows.map((item) => [item.id, queueItemKind(item)])).toEqual([
+      ["interruption:q", "questions"],
+      ["interruption:ap", "approvals"],
+    ]);
   });
 });

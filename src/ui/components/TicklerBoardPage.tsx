@@ -14,7 +14,9 @@ import {
 } from "../lib/tickler";
 import {
   countQueueByAge,
+  audienceGroups,
   deriveQueueItems,
+  isQueueItemMine,
   filterQueueByAge,
   groupQueue,
   isSnoozed,
@@ -308,6 +310,7 @@ export function TicklerBoardPage({
           agents: data.agents,
           routines: data.routines,
           issues: data.issues,
+          viewerId: data.viewerId,
           nowMs,
         }),
       ),
@@ -325,15 +328,23 @@ export function TicklerBoardPage({
   // Counted before the filter is applied, so each chip can say how much it is
   // holding back — a chip that reported its own post-filter count would read
   // "0" for every bucket you are not standing in.
-  const ageCounts = useMemo(() => countQueueByAge(triagedItems, nowMs), [triagedItems, nowMs]);
-  const visibleItems = useMemo(
+  // Need-you is what is for you; Unassigned and Company items are listed
+  // under it, uncounted (lib/audience).
+  const mineItems = useMemo(() => triagedItems.filter(isQueueItemMine), [triagedItems]);
+  const ageCounts = useMemo(() => countQueueByAge(mineItems, nowMs), [mineItems, nowMs]);
+  const visibleAll = useMemo(
     () => filterQueueByAge(triagedItems, ageFilter, nowMs),
     [triagedItems, ageFilter, nowMs],
   );
+  const visibleItems = useMemo(() => visibleAll.filter(isQueueItemMine), [visibleAll]);
+  const otherGroups = useMemo(
+    () => audienceGroups(visibleAll.filter((item) => !isQueueItemMine(item) && !isSnoozed(item, nowMs)), queueSort),
+    [visibleAll, nowMs, queueSort],
+  );
   const decideSummary = useMemo(() => summarizeDecide(visibleItems, nowMs), [visibleItems, nowMs]);
   const groups = useMemo(
-    () => groupQueue(visibleItems, grouping, companies, { projects, nowMs, sort: queueSort }),
-    [visibleItems, grouping, companies, projects, nowMs, queueSort],
+    () => [...groupQueue(visibleItems, grouping, companies, { projects, nowMs, sort: queueSort }), ...otherGroups],
+    [visibleItems, grouping, companies, projects, nowMs, queueSort, otherGroups],
   );
   // The badge counts what is on screen: a rail filtered to "today" that still
   // claimed 137 would be describing a list the reader cannot see.

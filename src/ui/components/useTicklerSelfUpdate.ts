@@ -1,9 +1,12 @@
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, npmRegistryApi, pluginSelfApi } from "../host/api";
 import { isDemoActive } from "../demo/demo-runtime";
 import {
+  NPM_LAG_HOLD_MS,
   PUBLISHING_POLL_MS,
   checkSelfUpdate,
+  isVersionNotOnNpmYet,
   needsTarballCheck,
   type SelfUpdateCheck,
 } from "../lib/self-update";
@@ -46,26 +49,45 @@ export function useTicklerSelfUpdate({ onUpdated, check: injected }: {
     retry: false,
   });
 
-  // npm's `latest` can name a version whose tarball is still 404ing, and the
-  // upgrade would fail on it — see `lib/self-update`. Ask about the file itself,
-  // and keep asking while it is not there, so the chip turns into a button on
-  // its own once the release lands.
+  // npm's `latest` can name a version whose tarball is still 404ing, or that the
+  // version list `npm install` reads does not have yet, and the upgrade would
+  // fail on it — see `lib/self-update`. Ask about both, and keep asking while
+  // either lags, so the chip turns into a button on its own once the release
+  // lands.
   const latestVersion = latest.data;
   const tarballWanted = needsTarballCheck(installed.data, latestVersion);
   const tarball = useQuery({
     queryKey: ["tickler", "npm-tarball", latestVersion],
-    queryFn: () => npmRegistryApi.tarballReady(latestVersion as string),
+    queryFn: () => npmRegistryApi.installable(latestVersion as string),
     enabled: live && tarballWanted,
     staleTime: (query) => (query.state.data === true ? Infinity : 0),
     refetchInterval: (query) => (query.state.data === false ? PUBLISHING_POLL_MS : false),
     retry: false,
   });
 
-  const check = injected ?? checkSelfUpdate(installed.data, latestVersion, tarball.data);
+  // The host's install met `ETARGET` for this version: npm, as the host sees it
+  // through its own cache, has not caught up. Hold the chip in Publishing for a
+  // while instead of showing an error, then offer the click again (PLI-413).
+  const [npmLagging, setNpmLagging] = useState<string | null>(null);
+  useEffect(() => {
+    if (!npmLagging) return;
+    const timer = setTimeout(() => setNpmLagging(null), NPM_LAG_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [npmLagging]);
+
+  const computed = injected ?? checkSelfUpdate(installed.data, latestVersion, tarball.data);
+  const check: SelfUpdateCheck =
+    computed.status === "available" && computed.latest === npmLagging
+      ? { status: "publishing", installed: computed.installed, latest: computed.latest }
+      : computed;
 
   const update = useMutation({
-    mutationFn: () =>
-      pluginSelfApi.upgrade(check.status === "available" ? check.latest : undefined),
+    mutationFn: (version: string | undefined) => pluginSelfApi.upgrade(version),
+    onError: (error, version) => {
+      if (!version || !isVersionNotOnNpmYet(error)) return;
+      setNpmLagging(version);
+      void queryClient.invalidateQueries({ queryKey: ["tickler", "npm-tarball"] });
+    },
     onSuccess:
       onUpdated ??
       (() => {
@@ -84,14 +106,17 @@ export function useTicklerSelfUpdate({ onUpdated, check: injected }: {
     isChecking:
       live && (installed.isPending || latest.isPending || (tarballWanted && tarball.isPending)),
     isUpdating: update.isPending,
-    error: describeUpgradeError(update.error),
+    /** Set while an `ETARGET` hold is on: the upgrade met npm still publishing. */
+    npmLagging: npmLagging !== null && check.status === "publishing",
+    // `ETARGET` is not a failure; the chip says Publishing instead.
+    error: isVersionNotOnNpmYet(update.error) ? null : describeUpgradeError(update.error),
     /** Ask npm again now, for the "Check again" affordance in the panel. */
     recheck: () => {
       void queryClient.invalidateQueries({ queryKey: ["tickler", "npm-latest"] });
       void queryClient.invalidateQueries({ queryKey: ["tickler", "npm-tarball"] });
       void queryClient.invalidateQueries({ queryKey: ["tickler", "plugin-self"] });
     },
-    start: () => update.mutate(),
+    start: () => update.mutate(check.status === "available" ? check.latest : undefined),
   };
 }
 

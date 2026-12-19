@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { elapsedLabel, humanStatus, isRunActive, isRuntimeStatus, isStartingUp, runNarration } from "./runs";
+import {
+  elapsedLabel,
+  humanStatus,
+  isRunActive,
+  isRuntimeStatus,
+  isStartingUp,
+  runNarration,
+  startupStageLabel,
+  startupStep,
+} from "./runs";
 
 const run = (overrides: Record<string, unknown>) =>
   ({
@@ -58,5 +67,52 @@ describe("runtime status filtering", () => {
     const talking = run({ currentStatusMessage: "startup step: acp.handshake (1788ms)", lastAssistantSnippet: "Drafting now." });
     expect(humanStatus(talking)).toBe("Drafting now.");
     expect(isStartingUp(talking)).toBe(false);
+  });
+});
+
+describe("startup stage (Paperclip v2026.1214.0+)", () => {
+  it("names each stage in the host's words", () => {
+    const label = (startupStage: string, startupSessionResumed = false) =>
+      startupStageLabel(run({ startupStage, startupSessionResumed }));
+    expect(label("getting_ready")).toBe("Starting · getting ready");
+    expect(label("starting_environment")).toBe("Starting · waking up");
+    expect(label("preparing_workspace")).toBe("Starting · preparing workspace");
+    expect(label("restoring_session")).toBe("Starting · restoring session");
+    expect(label("connecting_tools")).toBe("Starting · connecting tools");
+    // Not "Starting · starting agent".
+    expect(label("starting_agent")).toBe("Starting agent");
+    expect(label("starting_agent", true)).toBe("Resuming session");
+    // Only the agent step resumes; elsewhere the flag changes nothing.
+    expect(label("connecting_tools", true)).toBe("Starting · connecting tools");
+  });
+
+  it("gives the bare step for the row, and survives a stage it does not know", () => {
+    expect(startupStep(run({ startupStage: "preparing_workspace" }))).toBe("Preparing workspace");
+    expect(startupStep(run({ startupStage: "starting_agent", startupSessionResumed: true }))).toBe("Resuming session");
+    expect(startupStep(run({ startupStage: "warming_cache" }))).toBe("Starting up");
+    expect(startupStageLabel(run({ startupStage: "warming_cache" }))).toBe("Starting up");
+  });
+
+  it("says nothing when there is no stage, or the run is not running", () => {
+    // Hosts before v2026.1214.0 do not send the field at all.
+    expect(startupStageLabel(run({}))).toBeNull();
+    expect(startupStageLabel(run({ startupStage: null }))).toBeNull();
+    expect(startupStageLabel(run({ startupStage: "preparing_workspace", status: "queued" }))).toBeNull();
+    expect(startupStageLabel(run({ startupStage: "preparing_workspace", status: "succeeded" }))).toBeNull();
+    expect(startupStep(run({ status: "queued", startupStage: "getting_ready" }))).toBeNull();
+  });
+
+  it("counts as starting up, and narrates a run with no ticket", () => {
+    const starting = run({ startupStage: "preparing_workspace" });
+    expect(isStartingUp(starting)).toBe(true);
+    expect(runNarration(starting, undefined)).toBe("Starting · preparing workspace");
+    // The ticket title and anything the agent said still come first.
+    expect(runNarration(starting, { title: "Write the report" } as never)).toBe("Write the report");
+    expect(isStartingUp(run({ startupStage: "starting_agent", lastAssistantSnippet: "On it." }))).toBe(false);
+  });
+
+  it("leaves a run without the field exactly as before", () => {
+    expect(isStartingUp(run({}))).toBe(false);
+    expect(runNarration(run({}), undefined)).toBe("Working");
   });
 });

@@ -109,7 +109,7 @@ const AGENTS = {
     ["Hollis", "ceo", "Chief Executive", "active"],
     ["Iris", "cto", "Chief Technology Officer", "active"],
     ["Jonas", "engineer", "Engineer, Ingest", "running"],
-    ["Kira", "designer", "Product Designer", "idle"],
+    ["Kira", "designer", "Product Designer", "running"],
     ["Lorne", "researcher", "Data Researcher", "running"],
     ["Mabel", "qa", "QA Engineer", "idle"],
   ],
@@ -208,7 +208,7 @@ const ISSUES = {
 };
 
 // ---------------------------------------------------------------------------
-// Live runs — [agentIndex, issueIndex, status, narration, lastSignOffset]
+// Live runs — [agentIndex, issueIndex, status, narration, lastSignOffset, startupStage?]
 // ---------------------------------------------------------------------------
 
 const RUNS = {
@@ -221,6 +221,9 @@ const RUNS = {
   globex: [
     [2, 0, "running", "Reproduced the drop with a 90-second late arrival window.", "-15s"],
     [4, 9, "running", "Heap dump captured. The wide-schema path allocates per row.", "-4m"],
+    // Just claimed and still starting up: Recent names the step (Paperclip
+    // v2026.1214.0's `startupStage`) instead of a bare live dot.
+    [3, 5, "running", null, "-20s", "preparing_workspace"],
   ],
   initech: [
     [3, 1, "running", "Adding an idempotency key to the payout retry path.", "-55s"],
@@ -393,14 +396,14 @@ function buildIssues(key, prefix) {
 }
 
 function buildRuns(key) {
-  return (RUNS[key] ?? []).map(([agentIdx, issueIdx, status, narration, lastSign], i) => ({
+  return (RUNS[key] ?? []).map(([agentIdx, issueIdx, status, narration, lastSign, startupStage = null], i) => ({
     id: id("run", `${key}-${i}`),
     status,
     invocationSource: "assignment",
     triggerDetail: null,
     contextCommentId: null,
     contextWakeCommentId: null,
-    startedAt: status === "queued" ? null : t(lastSign === "-38m" ? "-72m" : "-26m"),
+    startedAt: status === "queued" ? null : t(startupStage ? lastSign : lastSign === "-38m" ? "-72m" : "-26m"),
     finishedAt: null,
     createdAt: t("-80m"),
     agentId: agentId(key, agentIdx),
@@ -416,11 +419,13 @@ function buildRuns(key) {
     // deliberately quiet ones.
     lastUsefulActionAt: lastSign ? t(lastSign) : null,
     nextAction: null,
-    currentStatusMessage: narration ? null : "startup step: acp.handshake (1788ms)",
+    currentStatusMessage: narration || startupStage ? null : "startup step: acp.handshake (1788ms)",
     currentStatusUpdatedAt: lastSign ? t(lastSign) : null,
     currentToolName: narration ? "Edit" : null,
     lastAssistantSnippet: narration,
     lastEventAt: lastSign ? t(lastSign) : null,
+    startupStage,
+    startupSessionResumed: false,
   }));
 }
 
@@ -478,7 +483,10 @@ function buildApprovals(key) {
 }
 
 /**
- * Attention rows — [sourceKind, severity, whyNow, issueIndex|null, at].
+ * Attention rows — [sourceKind, severity, whyNow, issueIndex|null, at, audience?].
+ *
+ * `audience` is the 1214 placement: omitted means the demo user's own (For
+ * you); "pool" is Unassigned and "company" is Company.
  *
  * These drive the Need-you columns, the queue buckets and pane health, so the
  * mix per company is chosen rather than random: Initech carries the criticals
@@ -486,7 +494,9 @@ function buildApprovals(key) {
  */
 const ATTENTION = {
   acme: [
-    ["issue_thread_interaction", "high", "Cleo asked which retention window to apply before backfilling.", 0, "-6m"],
+    // Nobody owns it yet (Paperclip v2026.1214.0+): listed under Unassigned
+    // with a Claim button, and not counted in Need-you.
+    ["issue_thread_interaction", "high", "Cleo asked which retention window to apply before backfilling.", 0, "-6m", "pool"],
     ["blocker_attention", "critical", "Pickers drop routes on scanner reconnect — blocked for 3 days.", 1, "-22m"],
     ["review", "medium", "Pick path regression harness is waiting on review.", 12, "-35m"],
     ["decision", "medium", "Telemetry retention policy needs a decision to unblock two tickets.", 13, "-9h"],
@@ -505,7 +515,8 @@ const ATTENTION = {
     ["approval", "high", "CEO strategy change is waiting on board approval.", null, "-5h"],
     ["blocker_attention", "critical", "Multi-currency reconciliation drift is blocking the close.", 0, "-31m"],
     ["issue_thread_interaction", "critical", "Quill needs sign-off before shipping the retry idempotency fix.", 1, "-4m"],
-    ["agent_error_alert", "high", "Prim's adapter login expired — no work is moving on the ledger.", null, "-2h"],
+    // A company-wide alert (1214+): listed under Company, not counted.
+    ["agent_error_alert", "high", "Prim's adapter login expired — no work is moving on the ledger.", null, "-2h", "company"],
     ["failed_run", "high", "Settlement parser failed 4 times in a row.", 2, "-17m"],
     ["decision", "medium", "Ledger partitioning strategy is still undecided.", 8, "-12h"],
   ],
@@ -520,7 +531,11 @@ function buildAttention(key, prefix) {
   let approvalCursor = 0;
   let interactionCursor = 0;
   const items = (ATTENTION[key] ?? []).map((row, i) => {
-    const [sourceKind, severity, whyNow, issueIdx, at] = row;
+    const [sourceKind, severity, whyNow, issueIdx, at, audienceKind] = row;
+    const audience =
+      audienceKind === "pool" || audienceKind === "company"
+        ? { kind: audienceKind, userId: null, reason: "none" }
+        : { kind: "user", userId: id("user", "demo"), reason: "addressee" };
     const relatedIssue =
       issueIdx === null
         ? null
@@ -602,6 +617,7 @@ function buildAttention(key, prefix) {
       snoozedUntil: triageFor(subject.title).snoozedUntil,
       detail: null,
       trainingExampleId: null,
+      audience,
     };
   });
 
@@ -614,7 +630,8 @@ function buildAttention(key, prefix) {
     companyId: companyId(key),
     generatedAt: t("0"),
     totalCount: items.length,
-    deskBadgeCount: items.filter((item) => item.severity === "critical" || item.severity === "high").length,
+    // The host's badge: what is for you (1214+).
+    deskBadgeCount: items.filter((item) => item.audience.kind === "user").length,
     nextCursor: null,
     countsBySourceKind,
     items,
