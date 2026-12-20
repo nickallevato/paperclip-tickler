@@ -33,6 +33,7 @@ import type {
 } from "@paperclipai/shared";
 import { demoRespond, isDemoActive } from "../demo/demo-runtime";
 import { PLUGIN_ID } from "../../plugin-id";
+import type { TicklerDecisionHistoryPage } from "../lib/handled";
 import type { InstalledPluginRecord } from "../lib/plugin-reload";
 import type { NpmPackument } from "../lib/rollback";
 import { NPM_LATEST_URL, NPM_PACKUMENT_URL, npmTarballUrl } from "../lib/self-update";
@@ -164,6 +165,15 @@ export const sidebarBadgesApi = {
   get: (companyId: string) => api.get<SidebarBadges>(`/companies/${companyId}/sidebar-badges`),
 };
 
+/** Only the decision-history filters Tickler passes. See `lib/handled`. */
+export interface DecisionHistoryParams {
+  scope?: "mine" | "all";
+  /** Strict ISO datetime (`Date#toISOString`); the route rejects anything else. */
+  since?: string;
+  limit?: number;
+  cursor?: string;
+}
+
 export const attentionApi = {
   /**
    * The whole feed in one response. Since Paperclip v2026.1001.0 the route
@@ -190,6 +200,21 @@ export const attentionApi = {
       `/companies/${encodeURIComponent(companyId)}/attention/${encodeURIComponent(sourceKind)}/${encodeURIComponent(sourceId)}/claim`,
       {},
     ),
+  /**
+   * Decision history (Paperclip v2026.1214.0+; an older host 404s). Board
+   * users only. The response type is Tickler's own — see `lib/handled`.
+   */
+  history: (companyId: string, params: DecisionHistoryParams = {}) => {
+    const search = new URLSearchParams();
+    if (params.scope) search.set("scope", params.scope);
+    if (params.since) search.set("since", params.since);
+    if (params.limit) search.set("limit", String(params.limit));
+    if (params.cursor) search.set("cursor", params.cursor);
+    const qs = search.toString();
+    return api.get<TicklerDecisionHistoryPage>(
+      `/companies/${companyId}/attention/history${qs ? `?${qs}` : ""}`,
+    );
+  },
 };
 
 /**

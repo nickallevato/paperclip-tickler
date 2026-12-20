@@ -54,6 +54,8 @@ import type { TicklerCompanyData } from "./useTicklerCompanyData";
 import { applyTriageOverrides, useQueueTriage } from "./useQueueTriage";
 import { useRailBudget } from "./useRailBudget";
 import { useTicklerUsage } from "./useTicklerUsage";
+import { useTicklerHandled } from "./useTicklerHandled";
+import { TicklerHandledStrip } from "./TicklerHandledStrip";
 import { TicklerUsageStrip } from "./TicklerUsageStrip";
 import {
   formatTokensCompact,
@@ -433,6 +435,9 @@ export function TicklerBoardPage({
     }
   };
   const usage = useTicklerUsage(companies, usageWindow, nowMs);
+  // Every org on the board, not just the focused one: the strip is a receipt
+  // for the week, and narrowing the queue to one org is a glance at the queue.
+  const handled = useTicklerHandled(companies, nowMs);
   const projectEntries = useMemo(
     () => upcomingProjects(loaded.map(({ company, data }) => ({ company, projects: data.projects, issues: data.issues })), nowMs),
     [loaded, nowMs],
@@ -778,6 +783,15 @@ export function TicklerBoardPage({
               decideSummary={decideSummary}
               onTriage={triage}
               triageBusy={triageBusy}
+              handled={
+                // Not drawn until some org has answered: a host older than the
+                // route 404s for every org, and the strip is simply not there.
+                handled.available ? (
+                  <TicklerErrorBoundary area="Handled this week">
+                    <TicklerHandledStrip handled={handled} nowMs={nowMs} />
+                  </TicklerErrorBoundary>
+                ) : undefined
+              }
               footer={footer}
               filterCompany={focusCompany}
               onClearFilter={() => setFocusCompanyId(null)}

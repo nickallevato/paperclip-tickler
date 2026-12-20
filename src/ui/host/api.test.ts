@@ -124,6 +124,28 @@ describe("host/api", () => {
       expect(url.searchParams.has("cursor")).toBe(false);
     });
 
+    it("serializes the decision history filters Tickler uses", async () => {
+      await attentionApi.history("c1", {
+        scope: "mine",
+        since: "2026-12-08T09:30:00.000Z",
+        limit: 100,
+        cursor: "abc",
+      });
+      expect(lastCall()[0]).toBe(
+        "/api/companies/c1/attention/history?scope=mine&since=2026-12-08T09%3A30%3A00.000Z&limit=100&cursor=abc",
+      );
+    });
+
+    it("omits the decision history query string when no filters are given", async () => {
+      await attentionApi.history("c1");
+      expect(lastCall()[0]).toBe("/api/companies/c1/attention/history");
+    });
+
+    it("raises a 404 from a host without decision history as an ApiError, so the strip can hide", async () => {
+      vi.stubGlobal("fetch", mockJson({ error: "Not found" }, 404));
+      await expect(attentionApi.history("c1", { scope: "mine" })).rejects.toMatchObject({ status: 404 });
+    });
+
     it("encodes the approvals status filter", async () => {
       await approvalsApi.list("c1", "pending review");
       expect(lastCall()[0]).toBe("/api/companies/c1/approvals?status=pending%20review");

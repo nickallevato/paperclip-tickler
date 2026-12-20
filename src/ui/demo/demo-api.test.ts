@@ -82,6 +82,41 @@ describe("host/api under demo mode", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("serves decision history from the fixture, honouring since", async () => {
+    const withHistory = FIXTURE.companyOrder.find((id) => FIXTURE.byCompany[id].decisionHistory.length > 0)!;
+    const all = await attentionApi.history(withHistory, { scope: "mine" });
+    const week = await attentionApi.history(withHistory, {
+      scope: "mine",
+      since: new Date(Date.now() - 7 * 86_400_000).toISOString(),
+      limit: 100,
+    });
+    expect(week.nextCursor).toBeNull();
+    expect(week.items.length).toBeGreaterThan(0);
+    expect(week.items.length).toBeLessThanOrEqual(all.items.length);
+    const times = week.items.map((entry) => Date.parse(entry.resolvedAt));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    // Every org answers, including one with an empty week.
+    for (const id of FIXTURE.companyOrder) {
+      await expect(attentionApi.history(id, { scope: "mine" })).resolves.toMatchObject({ items: expect.any(Array) });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("puts a decision made in the demo at the top of its history", async () => {
+    const withApproval = FIXTURE.companyOrder.find(
+      (id) => FIXTURE.byCompany[id].approvals.length > 0,
+    )!;
+    const approvalId = FIXTURE.byCompany[withApproval].approvals[0].id;
+    await approvalsApi.approve(approvalId);
+    const page = await attentionApi.history(withApproval, { scope: "mine" });
+    expect(page.items[0]).toMatchObject({
+      sourceId: approvalId,
+      action: { outcome: "approved" },
+      resolvedByUserId: FIXTURE.session.user.id,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("goes back to the network the moment demo mode is off", async () => {
     deactivateDemoMode();
     await expect(companiesApi.list()).rejects.toThrow(/must not reach the network/);

@@ -68,7 +68,9 @@ toolbar count, while items nobody owns yet and company-wide alerts sit in folded
 and **Company** groups below — an unowned question there has **Claim** to make it yours
 ([For you, Unassigned and Company](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#for-you-unassigned-and-company)).
 [The queue guide](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#what-lands-in-it) lists every kind. When an agent has said it will look
-at a task again at a set time, its row says so: *agent checks back 14:30*.
+at a task again at a set time, its row says so: *agent checks back 14:30*. A folded line at the
+foot counts what you decided in the last seven days
+([*Handled this week*](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#handled-this-week)).
 
 ![The Needs-you queue in its default grouping: a Today group with an overdue blocker, then Unsorted, where each new row offers Today, This week and Whenever beside its own Open, Approve, Reject, or Answer and Dismiss](https://raw.githubusercontent.com/nickallevato/paperclip-tickler/main/docs/screenshots/needs-you.png)
 

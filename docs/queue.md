@@ -193,6 +193,29 @@ That is deliberate and is a workaround for a core defect: an in-app hop across
 company prefixes leaves the host's sidebar pointing at the previous company for
 the rest of the session.
 
+## Handled this week
+
+At the foot of the queue, a folded line counts what **you** decided in the
+last seven days, across every org on the board: *Handled this week · 12*.
+Open it and each decision is a row — the task (identifier and title, or the
+approval's own title when it has no task), what you did in Paperclip's own
+words (*Approved*, *Answered*, *Changes requested*, *Decided: Partition by
+month*, *Limit raised*, …), the org, and how long ago. A row links to the
+decision in its task thread, or to the approval's page. Whether it is open is
+remembered per browser.
+
+It reads Paperclip's decision history (Paperclip v2026.1214.0 or later), the
+same list as the **Handled by me or for me** view of its Decisions page, minus
+the cards someone else handled on your behalf and the ones that simply
+expired: this line is only what you did yourself. It covers every org, even
+while the queue is narrowed to one. It refreshes every five minutes, and at
+once for an org you have just approved or answered something in. A count
+ending in **+** means one org has more than 500 entries in the week and only
+the newest 500 were read.
+
+On an older Paperclip, or when you are not signed in as a board user, the line
+is simply not there.
+
 ## When it is empty
 
 The empty state says which kind of empty it is — "Nothing needs you right now",
