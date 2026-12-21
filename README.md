@@ -62,8 +62,15 @@ confirmation — so you rarely need to open the org at all. A row's title opens 
 asks twice, because a rejected approval cannot be undone. On Paperclip v2026.1106.0 or later, a
 question you would rather not answer yet can be **Dismissed** into the task's history, where it
 stays answerable; a question dismissed anywhere, here or in Paperclip, stops counting as needing
-you. [The queue guide](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#what-lands-in-it) lists every kind. When an agent has said it will look
-at a task again at a set time, its row says so: *agent checks back 14:30*.
+you. On v2026.1214.0 or later the queue follows who each item is for, the way Paperclip's
+Decisions page does: what is addressed to you fills the lanes and is all that Need-you and the
+toolbar count, while items nobody owns yet and company-wide alerts sit in folded **Unassigned**
+and **Company** groups below — an unowned question there has **Claim** to make it yours
+([For you, Unassigned and Company](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#for-you-unassigned-and-company)).
+[The queue guide](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#what-lands-in-it) lists every kind. When an agent has said it will look
+at a task again at a set time, its row says so: *agent checks back 14:30*. A folded line at the
+foot counts what you decided in the last seven days
+([*Handled this week*](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#handled-this-week)).
 
 ![The Needs-you queue in its default grouping: a Today group with an overdue blocker, then Unsorted, where each new row offers Today, This week and Whenever beside its own Open, Approve, Reject, or Answer and Dismiss](https://raw.githubusercontent.com/nickallevato/paperclip-tickler/main/docs/screenshots/needs-you.png)
 
@@ -83,9 +90,11 @@ asking for it, it keeps running in Paperclip, and **N hidden** in the header bri
 
 <img src="https://raw.githubusercontent.com/nickallevato/paperclip-tickler/main/docs/screenshots/left-rail.png" alt="The left rail: the Orgs list with hourly token bars, then Recent, Portfolio and Routines" width="424">
 
-**Recent** — what's been touched lately, live rows first. A task stopped until you act says
-**Interrupted · reconnect** (or whichever action it needs) and is in the queue too; one Paperclip
-is retrying says **Recovering**. Hover a row for the ticket, its status, and the agent's own last
+**Recent** — what's been touched lately, live rows first. A run still starting up names its
+step beside its clock (*preparing workspace · 1m*). A task stopped until you act says
+**Interrupted · reconnect** (or whichever action it needs) and is in the queue too; one whose
+agent is waiting on your answer or approval says **Decision**; one Paperclip is retrying says
+**Recovering**. Hover a row for the ticket, its status, and the agent's own last
 sentence about it.
 
 <img src="https://raw.githubusercontent.com/nickallevato/paperclip-tickler/main/docs/screenshots/recent-hover.png" alt="Recent rows, two marked Interrupted and one Recovering, with a hover card: the ticket, its status, and what the agent last said" width="424">
@@ -94,7 +103,8 @@ sentence about it.
 top with a ▶ to run it now (press twice; it links the issue the run made).
 
 **In the header** — the gear names the version you are on, offers the newer one in place
-when npm has it (or an earlier one, under **Install an earlier version**), holds the [token thresholds](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#token-thresholds) that colour the spend
+when npm can install it (or an earlier one, under **Install an earlier version**; just after a
+release it says [**Publishing…**](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#version-and-updates) until npm catches up), holds the [token thresholds](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#token-thresholds) that colour the spend
 figures, and sets the **[Toolbar badge](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#toolbar-badge)** — **Today count** or **Off** — for the number on
 Tickler's button; the bell turns on browser [alerts](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#alerts) for the edges worth knowing about (an org going
 red, a critical item arriving); the expand control is [kiosk mode](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#kiosk-mode), for a wall display. On a phone the

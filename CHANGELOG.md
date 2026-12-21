@@ -5,6 +5,14 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **The docs catch up with 0.24.0–0.26.0.** The README and Configuration say
+  Need-you and the toolbar count only what is for you, with Unassigned and
+  Company groups and **Claim**, and the README's Queue points to 0.26.0's
+  *Handled this week* line; the board guide lists the **Decision** pill and the
+  newer interruption actions; the README's Recent mentions 0.25.0's startup
+  step; and Configuration explains the update chip's **Publishing…** wait.
+  (PLI-414)
+
 ## 0.26.0
 
 - **Handled this week.** A folded line at the foot of Needs you counts the

@@ -100,7 +100,7 @@ re-reads the manifest and re-registers Tickler against its existing config row,
 then the page reloads onto the new build. The same button appears as a chip in
 the header when an update is waiting, so it is one click from the board.
 
-Five things worth knowing:
+Six things worth knowing:
 
 - **Instance admins only.** Paperclip's upgrade route requires it; anyone else
   gets told so rather than a silent failure.
@@ -108,6 +108,12 @@ Five things worth knowing:
   `registry.npmjs.org/paperclip-plugin-tickler/latest` from the browser, and an
   instance with no route out just says so in the panel — no chip, no button,
   nothing that would 400 if you pressed it.
+- **Just after a release it says Publishing… first.** npm can serve a new
+  version's download a few minutes before its version list names it, and
+  installing in that window fails with `ETARGET`. Tickler waits until the list
+  names the version before it offers the button; if the host's install still
+  meets `ETARGET`, the chip goes back to **Publishing…** with a short note and
+  offers the button again a minute later. Nothing retries on its own.
 - **A version that asks for a new capability is refused**, by Paperclip and not
   by Tickler: capabilities are granted at install. The panel says to uninstall
   and reinstall, and the release notes flag such a version.
@@ -160,6 +166,9 @@ same rule as the queue's **Today** [age chip](queue.md). An item counts whether
 or not it has a decide-by yet; snoozed items do not count. It is grey, and turns
 red when anything in those orgs is overdue, whenever it arrived; above nine it
 reads `9+`. Hover the button (or ask a screen reader) for the exact count.
+On Paperclip v2026.1214.0 or later it counts only items addressed to you, as
+Need-you does: [Unassigned and Company](queue.md#for-you-unassigned-and-company)
+items are left out.
 
 It comes off the attention feed alone, so it differs from the chip in two ways:
 it leaves out agent alerts and routines, which the feed does not carry, and it
