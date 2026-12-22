@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.26.1
+
 - **Paused orgs stay on the page.** An org under Paperclip's emergency STOP, or
   paused by its budget or by hand, used to drop off Tickler without a word —
   just when you most want to keep an eye on it. Each paused org now gets one
