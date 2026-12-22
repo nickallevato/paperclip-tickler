@@ -5,6 +5,15 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Paused orgs stay on the page.** An org under Paperclip's emergency STOP, or
+  paused by its budget or by hand, used to drop off Tickler without a word —
+  just when you most want to keep an eye on it. Each paused org now gets one
+  line under the board with a link to it and a chip: **Stopped**, **Budget
+  paused** or **Paused**, plus the stop reason and time when Paperclip gives
+  them. Tickler still loads nothing from a paused org and counts none of it.
+  Emergency STOP needs Paperclip v2026.1221.0 or later. An org you hid stays
+  hidden. (PLI-425)
+
 - **The docs catch up with 0.24.0–0.26.0.** The README and Configuration say
   Need-you and the toolbar count only what is for you, with Unassigned and
   Company groups and **Claim**, and the README's Queue points to 0.26.0's

@@ -16,6 +16,7 @@ import { TicklerBoardPage } from "./components/TicklerBoardPage";
 import { TicklerBriefing } from "./components/TicklerBriefing";
 import { TicklerHelp } from "./components/TicklerHelp";
 import { TicklerHiddenOrgs } from "./components/TicklerHiddenOrgs";
+import { TicklerPausedOrgs } from "./components/TicklerPausedOrgs";
 import { TicklerMark } from "./components/TicklerMark";
 import { TicklerPaneOrder } from "./components/TicklerPaneOrder";
 import { TicklerReloadBadge } from "./components/TicklerReloadBadge";
@@ -339,8 +340,9 @@ export function TicklerHud({ demo = false }: TicklerHudProps = {}) {
   // keeps the shape intact.
   const companiesQuery = useQuery(companiesListQueryOptions);
   // Archived, paused and hidden orgs drop out here, before anything polls: every
-  // per-org fetch on the page runs off `activeCompanies`.
-  const { shown: activeCompanies, hidden: hiddenCompanies } = useMemo(
+  // per-org fetch on the page runs off `activeCompanies`. Paused orgs come back
+  // as `pausedCompanies` only to be listed under the board, never polled.
+  const { shown: activeCompanies, hidden: hiddenCompanies, paused: pausedCompanies } = useMemo(
     () => partitionTicklerCompanies(companiesQuery.data?.companies ?? [], hiddenIds),
     [companiesQuery.data, hiddenIds],
   );
@@ -552,6 +554,7 @@ export function TicklerHud({ demo = false }: TicklerHudProps = {}) {
           }
         />
       )}
+      {!companiesQuery.isLoading && <TicklerPausedOrgs companies={pausedCompanies} />}
     </div>
   );
 }
