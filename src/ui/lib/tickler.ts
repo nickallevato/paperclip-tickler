@@ -590,22 +590,46 @@ export const TICKLER_HIDDEN_STORAGE_KEY = "tickler.hidden";
 export const normalizeHiddenIds = normalizePinnedIds;
 
 /**
- * Which orgs Tickler lists. Archived and paused orgs are left out by their
- * Paperclip status; `hidden` holds the active orgs left out by your choice, so
- * they can be offered back. Nothing downstream of `shown` polls an org that is
- * not in it — every per-org fetch runs off this list.
+ * Which orgs Tickler lists. Archived orgs are left out by their Paperclip
+ * status. Paused orgs (emergency STOP, budget, or by hand) come back in
+ * `paused`: they are shown as a line each so a stopped org does not vanish at
+ * the moment you most want to see it, but nothing polls them (unless you hid
+ * the org, which wins). `hidden` holds
+ * the active orgs left out by your choice, so they can be offered back.
+ * Nothing downstream of `shown` polls an org that is not in it — every per-org
+ * fetch runs off this list.
  */
 export function partitionTicklerCompanies<T extends { id: string; status: string }>(
   companies: readonly T[],
   hiddenIds: readonly string[],
-): { shown: T[]; hidden: T[] } {
+): { shown: T[]; hidden: T[]; paused: T[] } {
   const shown: T[] = [];
   const hidden: T[] = [];
+  const paused: T[] = [];
   for (const company of companies) {
-    if (company.status === "archived" || company.status === "paused") continue;
+    if (company.status === "archived") continue;
+    if (company.status === "paused") {
+      // An org you hid stays out of sight while paused too. It is not offered
+      // back either: showing it would bring back nothing but this line.
+      if (!hiddenIds.includes(company.id)) paused.push(company);
+      continue;
+    }
     (hiddenIds.includes(company.id) ? hidden : shown).push(company);
   }
-  return { shown, hidden };
+  return { shown, hidden, paused };
+}
+
+export type TicklerPauseKind = "stopped" | "budget" | "paused";
+
+/**
+ * The chip a paused org wears. `emergency_stop` and `budget` get their own;
+ * `manual`, a missing reason (Paperclip before the field existed) and any value
+ * this build does not know all read as plain "Paused".
+ */
+export function pauseKind(pauseReason: string | null | undefined): TicklerPauseKind {
+  if (pauseReason === "emergency_stop") return "stopped";
+  if (pauseReason === "budget") return "budget";
+  return "paused";
 }
 
 const SEVERITY_RANK: Record<AttentionSeverity, number> = { critical: 0, high: 1, medium: 2, low: 3 };

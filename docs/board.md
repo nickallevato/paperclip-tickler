@@ -261,8 +261,19 @@ per browser.
 
 ## Hiding a company
 
-Archived and paused companies are left out of Tickler on their Paperclip
-status, and Tickler makes no requests for them.
+Archived companies are left out of Tickler on their Paperclip status, and
+Tickler makes no requests for them.
+
+Paused companies stay on the page, one line each under the board, so an org
+you have just stopped does not disappear from view. Each line has a chip for
+why it is paused: **Stopped** (red) for Paperclip's emergency STOP, **Budget
+paused** (amber) when its budget paused it, and **Paused** for a pause by hand
+or when Paperclip does not say why. Emergency STOP arrived in Paperclip
+v2026.1221.0. For an emergency STOP the
+line also shows the reason given and when it happened, if Paperclip has them.
+Tickler makes no requests for a paused company beyond the org list, and its
+items count toward nothing: not Need-you, not the toolbar, not the totals.
+A paused company you hid stays hidden.
 
 To take an **active** company off Tickler without archiving or pausing it (both
 stop its agents), use **Hide** in its detail card. Tickler then stops loading it

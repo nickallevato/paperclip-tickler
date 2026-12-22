@@ -37,6 +37,7 @@ import {
   normalizePinnedIds,
   normalizeSortMode,
   partitionTicklerCompanies,
+  pauseKind,
   normalizeTokenSettings,
   pruneClosedIssueAttention,
   pruneDismissedQuestionAttention,
@@ -641,10 +642,19 @@ describe("partitionTicklerCompanies", () => {
     { id: "e", status: "paused" },
   ];
 
-  it("leaves out archived and paused orgs, and shows every active one", () => {
-    const { shown, hidden } = partitionTicklerCompanies(companies, []);
+  it("shows every active org, lists paused ones apart, and leaves out archived", () => {
+    const { shown, hidden, paused } = partitionTicklerCompanies(companies, []);
     expect(shown.map((c) => c.id)).toEqual(["a", "d"]);
     expect(hidden).toEqual([]);
+    expect(paused.map((c) => c.id)).toEqual(["b", "e"]);
+  });
+
+  it("never puts a paused org in `shown`, whatever its pause reason, so nothing polls or counts it", () => {
+    const reasons = ["emergency_stop", "budget", "manual", null, undefined, "something_new"];
+    const list = reasons.map((pauseReason, i) => ({ id: `p${i}`, status: "paused", pauseReason }));
+    const { shown, paused } = partitionTicklerCompanies(list, []);
+    expect(shown).toEqual([]);
+    expect(paused.map((c) => c.id)).toEqual(["p0", "p1", "p2", "p3", "p4", "p5"]);
   });
 
   it("moves a hidden active org to `hidden`, keeping order", () => {
@@ -657,6 +667,22 @@ describe("partitionTicklerCompanies", () => {
     // Showing it would bring nothing back, so it is not listed as hidden.
     const { hidden } = partitionTicklerCompanies(companies, ["b", "c", "gone"]);
     expect(hidden).toEqual([]);
+  });
+
+  it("keeps an org you hid out of the paused list too", () => {
+    const { paused } = partitionTicklerCompanies(companies, ["b"]);
+    expect(paused.map((c) => c.id)).toEqual(["e"]);
+  });
+});
+
+describe("pauseKind", () => {
+  it("names emergency STOP and budget pauses, and reads everything else as plain paused", () => {
+    expect(pauseKind("emergency_stop")).toBe("stopped");
+    expect(pauseKind("budget")).toBe("budget");
+    expect(pauseKind("manual")).toBe("paused");
+    expect(pauseKind(null)).toBe("paused");
+    expect(pauseKind(undefined)).toBe("paused");
+    expect(pauseKind("something_new")).toBe("paused");
   });
 });
 
