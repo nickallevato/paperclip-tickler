@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { AskUserQuestionsQuestion } from "@paperclipai/shared";
-import { answerState, describeAnswerError, isTextOnly, questionExtras, rulesHint, sentText, startingAnswers, textProblem } from "./answers";
+import {
+  OTHER_OPTION_ID,
+  answerState,
+  describeAnswerError,
+  isTextOnly,
+  questionExtras,
+  rulesHint,
+  sentOptionIds,
+  sentText,
+  startingAnswers,
+  textProblem,
+  withBuiltInOther,
+} from "./answers";
 
 const q = (over: Partial<AskUserQuestionsQuestion>): AskUserQuestionsQuestion => ({
   id: "q",
@@ -143,5 +155,47 @@ describe("describeAnswerError", () => {
     expect(describeAnswerError("/response/answers/days: text answers only carry text", questions).text).toBe("Question 2 text answers only carry text.");
     expect(describeAnswerError("Interaction is no longer pending", questions)).toEqual({ questionId: null, text: "Interaction is no longer pending", inline: null });
     expect(describeAnswerError("/response/answers/gone: is required", questions).questionId).toBeNull();
+  });
+});
+
+describe("withBuiltInOther", () => {
+  const choices = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
+  const set = (customAnswer?: unknown, answerMode = "single_select") => ({
+    questionSet: { schema: "paperclip.question_set.v1", questions: [{ id: "q", prompt: "Q?", required: true, answerMode, options: choices, customAnswer }] },
+  });
+
+  it("adds a stand-in Other only when the host says written answers are allowed", () => {
+    const added = withBuiltInOther(q({ options: choices, allowOther: true }), null);
+    expect(added.options.map((option) => option.id)).toEqual(["a", "b", OTHER_OPTION_ID]);
+    expect(added.options[2]).toEqual({ id: OTHER_OPTION_ID, label: "Other", freeText: true });
+    expect(withBuiltInOther(q({ options: choices }), null).options).toHaveLength(2);
+    expect(withBuiltInOther(q({ options: choices, allowOther: false }), null).options).toHaveLength(2);
+  });
+
+  it("follows the canonical form's switch and label", () => {
+    expect(withBuiltInOther(q({ options: choices, allowOther: true }), set({ enabled: false })).options).toHaveLength(2);
+    expect(withBuiltInOther(q({ options: choices, allowOther: true }), set({ enabled: true, label: " Elsewhere " })).options[2].label).toBe("Elsewhere");
+    expect(withBuiltInOther(q({ options: choices, allowOther: true }), set({ enabled: true, label: "  " })).options[2].label).toBe("Other");
+  });
+
+  it("leaves typed questions and questions with their own free-text option alone", () => {
+    const own = q({ options: [...choices, { id: "x", label: "Else", freeText: true }], allowOther: true });
+    expect(withBuiltInOther(own, null)).toBe(own);
+    const empty = q({ options: [], allowOther: true });
+    expect(withBuiltInOther(empty, null)).toBe(empty);
+    const text = q({ options: choices, allowOther: true });
+    expect(withBuiltInOther(text, set(undefined, "text"))).toBe(text);
+  });
+
+  it("is never sent", () => {
+    expect(sentOptionIds(["a", OTHER_OPTION_ID])).toEqual(["a"]);
+    expect(sentOptionIds([OTHER_OPTION_ID])).toEqual([]);
+  });
+
+  it("needs text once picked, like any free-text option", () => {
+    const question = withBuiltInOther(q({ options: choices, allowOther: true, required: true }), null);
+    const extras = questionExtras(null, "q");
+    expect(answerState(question, extras, { optionIds: [OTHER_OPTION_ID], otherText: " " }).status).toBe("invalid");
+    expect(answerState(question, extras, { optionIds: [OTHER_OPTION_ID], otherText: "C" }).status).toBe("ok");
   });
 });

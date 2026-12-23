@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Plus, X } from "lucide-react";
 import type {
@@ -16,6 +16,8 @@ import {
   answerState,
   describeAnswerError,
   freeTextOptionId,
+  sentOptionIds,
+  withBuiltInOther,
   isNumeric,
   isTextOnly,
   questionExtras,
@@ -477,7 +479,10 @@ function QuestionsForm({
   onDone: () => void;
 }) {
   const { pushToast } = useToastActions();
-  const questions = interaction.payload.questions;
+  const questions = useMemo(
+    () => interaction.payload.questions.map((question) => withBuiltInOther(question, interaction.payload)),
+    [interaction.payload],
+  );
   const draftKey = draftKeyFor(interaction.id);
   const [draft] = useState(() => loadDraft<{ answers?: Record<string, Answer>; summary?: string }>(draftKey));
   // The agent's starting text is only a draft: a saved draft, even one the
@@ -522,7 +527,7 @@ function QuestionsForm({
           const freeTextSelected = freeId !== null && answer.optionIds.includes(freeId);
           return {
             questionId: question.id,
-            optionIds: answer.optionIds,
+            optionIds: sentOptionIds(answer.optionIds),
             otherText: freeTextSelected || answer.optionIds.length === 0 ? text || null : null,
           };
         }),

@@ -240,3 +240,136 @@ describe("starting text", () => {
     expect(submit().disabled).toBe(true);
   });
 });
+
+describe("built-in written answer", () => {
+  const choice = (extra: Record<string, unknown>, customAnswer?: Record<string, unknown>) => ({
+    ...interaction,
+    payload: {
+      version: 1,
+      questions: [
+        {
+          id: "region",
+          prompt: "Which region first?",
+          selectionMode: "single",
+          required: true,
+          options: [
+            { id: "eu", label: "EU" },
+            { id: "us", label: "US" },
+          ],
+          ...extra,
+        },
+      ],
+      questionSet: {
+        schema: "paperclip.question_set.v1",
+        questions: [
+          {
+            id: "region",
+            prompt: "Which region first?",
+            required: true,
+            answerMode: "single_select",
+            options: [
+              { id: "eu", label: "EU" },
+              { id: "us", label: "US" },
+            ],
+            ...(customAnswer ? { customAnswer } : {}),
+          },
+        ],
+      },
+    },
+  });
+  const region = () => dialog().querySelector('[data-question="region"]') as HTMLElement;
+  const radios = () => region().querySelectorAll('input[type="radio"]');
+
+  it("offers an Other box when the host allows written answers, and sends the text with no option picked", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([choice({ allowOther: true }, { enabled: true })]);
+    mockIssuesApi.respondInteraction.mockResolvedValue({ ...interaction, status: "answered" });
+    await open();
+    expect(radios()).toHaveLength(3);
+    expect(region().textContent).toContain("Other");
+    await act(async () => (radios()[2] as HTMLInputElement).click());
+    expect(submit().disabled).toBe(true);
+    await type(region().querySelector("textarea") as HTMLTextAreaElement, "  APAC  ");
+    expect(submit().disabled).toBe(false);
+    await act(async () => submit().click());
+    await flush();
+    expect(mockIssuesApi.respondInteraction).toHaveBeenCalledWith("i-1", "int-1", {
+      answers: [{ questionId: "region", optionIds: [], otherText: "APAC" }],
+      summaryMarkdown: null,
+    });
+  });
+
+  it("drops the written text when a listed option is picked instead", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([choice({ allowOther: true })]);
+    mockIssuesApi.respondInteraction.mockResolvedValue({ ...interaction, status: "answered" });
+    await open();
+    await act(async () => (radios()[2] as HTMLInputElement).click());
+    await type(region().querySelector("textarea") as HTMLTextAreaElement, "APAC");
+    await act(async () => (radios()[0] as HTMLInputElement).click());
+    expect(region().querySelector("textarea")).toBeNull();
+    await act(async () => submit().click());
+    await flush();
+    expect(mockIssuesApi.respondInteraction).toHaveBeenCalledWith("i-1", "int-1", {
+      answers: [{ questionId: "region", optionIds: ["eu"], otherText: null }],
+      summaryMarkdown: null,
+    });
+  });
+
+  it("keeps listed picks next to the written text on a pick-many question", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([choice({ allowOther: true, selectionMode: "multi" })]);
+    mockIssuesApi.respondInteraction.mockResolvedValue({ ...interaction, status: "answered" });
+    await open();
+    const boxes = () => region().querySelectorAll('input[type="checkbox"]');
+    expect(boxes()).toHaveLength(3);
+    await act(async () => (boxes()[1] as HTMLInputElement).click());
+    await act(async () => (boxes()[2] as HTMLInputElement).click());
+    await type(region().querySelector("textarea") as HTMLTextAreaElement, "and APAC");
+    await act(async () => submit().click());
+    await flush();
+    expect(mockIssuesApi.respondInteraction).toHaveBeenCalledWith("i-1", "int-1", {
+      answers: [{ questionId: "region", optionIds: ["us"], otherText: "and APAC" }],
+      summaryMarkdown: null,
+    });
+  });
+
+  it("uses the agent's own label and placeholder for the box", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([
+      choice({ allowOther: true }, { enabled: true, label: "Somewhere else", placeholder: "Name the region" }),
+    ]);
+    await open();
+    expect(region().textContent).toContain("Somewhere else");
+    expect(region().textContent).not.toContain("Other");
+    await act(async () => (radios()[2] as HTMLInputElement).click());
+    expect((region().querySelector("textarea") as HTMLTextAreaElement).placeholder).toBe("Name the region");
+  });
+
+  it("shows no box when the agent turned written answers off", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([choice({ allowOther: false }, { enabled: false })]);
+    await open();
+    expect(radios()).toHaveLength(2);
+    expect(region().textContent).not.toContain("Other");
+  });
+
+  it("shows no box when the canonical form says written answers are off, whatever the stored flag says", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([choice({ allowOther: true }, { enabled: false })]);
+    await open();
+    expect(radios()).toHaveLength(2);
+  });
+
+  it("leaves questions from an older host, which never sends the flag, exactly as before", async () => {
+    mockIssuesApi.listInteractions.mockResolvedValue([choice({})]);
+    await open();
+    expect(radios()).toHaveLength(2);
+    expect(region().querySelector("textarea")).toBeNull();
+  });
+
+  it("does not add a second box when the agent already wrote a free-text option", async () => {
+    const [channel0, days0] = interaction.payload.questions;
+    mockIssuesApi.listInteractions.mockResolvedValue([
+      { ...interaction, payload: { ...interaction.payload, questions: [{ ...channel0, allowOther: true }, days0] } },
+    ]);
+    await open();
+    const channel = dialog().querySelector('[data-question="channel"]') as HTMLElement;
+    expect(channel.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+    expect(channel.textContent).not.toContain("Other");
+  });
+});

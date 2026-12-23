@@ -87,6 +87,40 @@ export function startingAnswers(payload: unknown, questions: ReadonlyArray<AskUs
   );
 }
 
+/**
+ * Stand-in id for Paperclip's built-in "Other" answer. It only lives in the
+ * form: it is never sent, because the server does not know it.
+ */
+export const OTHER_OPTION_ID = "__tickler_other__";
+
+/**
+ * Paperclip v2026.1221.0 lets the reader write their own answer to any choice
+ * question unless the agent turned that off. The server marks such a question
+ * with `allowOther: true` (and, for canonical forms, `customAnswer.enabled`),
+ * but adds no free-text option, so its own card draws a synthetic "Other".
+ *
+ * Tickler draws the same thing by appending a free-text option the form owns;
+ * every typed-answer rule (`textCounts`, `answerState`, the nested box) then
+ * works unchanged. Only an explicit `allowOther: true` counts: older hosts
+ * never send it, and their questions stay exactly as before.
+ */
+export function withBuiltInOther(question: AskUserQuestionsQuestion, payload: unknown): AskUserQuestionsQuestion {
+  if (question.allowOther !== true) return question;
+  if (question.options.length === 0 || question.options.some((option) => option.freeText)) return question;
+  const questions = record(record(payload)?.questionSet)?.questions;
+  const canonical = Array.isArray(questions) ? record(questions.find((entry) => record(entry)?.id === question.id)) : null;
+  if (canonical?.answerMode === "text") return question;
+  const custom = record(canonical?.customAnswer);
+  if (custom?.enabled === false) return question;
+  const label = typeof custom?.label === "string" && custom.label.trim() ? custom.label.trim() : "Other";
+  return { ...question, options: [...question.options, { id: OTHER_OPTION_ID, label, freeText: true }] };
+}
+
+/** The picked options as the server knows them: Tickler's stand-in "Other" removed. */
+export function sentOptionIds(optionIds: ReadonlyArray<string>): string[] {
+  return optionIds.filter((id) => id !== OTHER_OPTION_ID);
+}
+
 /** The option that stands for "type your own answer", if the question has one. */
 export function freeTextOptionId(question: AskUserQuestionsQuestion): string | null {
   return question.options.find((option) => option.freeText)?.id ?? null;
