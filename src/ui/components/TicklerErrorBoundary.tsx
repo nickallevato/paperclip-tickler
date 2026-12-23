@@ -189,13 +189,12 @@ export function TicklerErrorFallback({
         role="alert"
         data-tickler-error="chip"
         title={`Tickler ${caught.version}: ${caught.message}`}
-        className={cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-md border border-tickler-alarm/40 px-2 text-(length:--text-compact) font-medium text-tickler-alarm",
-          className,
-        )}
+        // Styled by `toolbar-styles.ts`, not utilities: in the toolbar the page
+        // sheet may not be injected yet (PLI-427).
+        className={className}
       >
-        <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">Tickler</span>
+        <TriangleAlert aria-hidden="true" />
+        <span data-tickler-toolbar-label="">Tickler</span>
       </span>
     );
   }

@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useInsertionEffect, useState } from "react";
 import { TicklerHud } from "./TicklerHud";
 import { TicklerErrorBoundary } from "./components/TicklerErrorBoundary";
 import { LastGoodVersionRecorder } from "./components/TicklerRollback";
 import { useRepairRememberedTicklerPaths } from "./host/company-path-memory";
 import { activateDemoMode, deactivateDemoMode, isDemoActive } from "./demo/demo-runtime";
 import { resolveDemoMode } from "./demo/demo-mode";
+import { ensureTicklerStyles } from "./styles";
 import { indexedDbSnapshotStore, persistTicklerCache, restoreTicklerCache } from "./lib/query-persist";
 
 /**
@@ -75,6 +76,13 @@ async function restoreBoard(userIdRead: Promise<string | null>): Promise<void> {
 }
 
 export function TicklerPage() {
+  // The page sheet goes in when the page first mounts, not when the bundle
+  // evaluates: the bundle runs on every host page for the toolbar button, and
+  // injecting 72 KB of rules plus the walk of every host rule that subtraction
+  // needs (`styles.ts`) is wasted work anywhere but here (PLI-427). An
+  // insertion effect runs before layout effects and paint, so the first frame
+  // is already styled; later mounts find the tag in place and return early.
+  useInsertionEffect(ensureTicklerStyles, []);
   const [gate, setGate] = useState<GateState>({ phase: "resolving" });
   useRepairRememberedTicklerPaths();
 

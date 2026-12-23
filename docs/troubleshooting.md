@@ -25,7 +25,7 @@ subtraction could not see the rule it needed to remove. The ways that happens:
   DevTools, `document.styleSheets[i].cssRules` throwing a `SecurityError` on
   the host's `index-*.css` is the tell. Serve it from the app's own origin.
 - **Tickler's styles went in before the host's.** The subtraction runs once, when
-  Tickler's bundle loads and injects its `<style id="tickler-plugin-styles">`,
+  the Tickler page first opens and injects its `<style id="tickler-plugin-styles">`,
   against the stylesheets present at that moment. A host stylesheet that arrives later — a
   lazily loaded route chunk's CSS, or a proxy or extension that injects one — is
   not subtracted against. Reloading the page usually settles the order; if it
@@ -34,10 +34,16 @@ subtraction could not see the rule it needed to remove. The ways that happens:
   and went stale on every Paperclip upgrade. Upgrade Tickler
   ([Install](install.md#upgrading-an-npm-install)).
 
+The sheet goes in only when the Tickler page opens (it used to load on every
+page); the toolbar
+button brings its own small sheet (`tickler-toolbar-styles`) that can only match
+Tickler's markup. So if the layout breaks before you have opened Tickler in that
+tab, Tickler's sheet is not the cause.
+
 To check whether the subtraction ran, ask Tickler's sheet whether it still holds
 the `.hidden` rule the host also defines — in a DevTools console on any
-Paperclip page (Tickler's bundle loads with its toolbar launcher, so every page has
-the sheet):
+Paperclip page, after opening the Tickler page once in that tab (the sheet stays
+when you navigate away):
 
 ```js
 const has = (rules) => [...rules].some((r) => r.selectorText === ".hidden" || (r.cssRules && has(r.cssRules)));
