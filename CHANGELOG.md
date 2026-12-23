@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.26.4
+
 - **Write your own answer to a choice question.** Paperclip v2026.1221.0
   lets you answer any choice question in your own words unless the agent turned
   that off, and its card adds an **Other** option for it. Tickler now shows the

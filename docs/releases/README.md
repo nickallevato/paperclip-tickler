@@ -3,6 +3,7 @@
 One page per version, written for someone deciding whether to upgrade: what
 changed, what it means for them, and anything they have to do by hand.
 
+- [0.26.4](0.26.4.md) — write your own answer to a choice question.
 - [0.26.3](0.26.3.md) — other Paperclip pages do less work for Tickler.
 - [0.26.2](0.26.2.md) — tickler's browser bundle is about a third smaller.
 - [0.26.1](0.26.1.md) — paused orgs stay on the page; the docs catch up with 0.24.0–0.26.0.
