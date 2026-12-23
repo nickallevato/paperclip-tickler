@@ -161,7 +161,10 @@ company:
   `ask_user_questions` responses, with each question's options in place. A
   question that wants typed text shows its box straight away, the optional note
   sits behind **Add a note**, and **Send** stays off until the answers would be
-  accepted — the line beside it says which question still needs one.
+  accepted — the line beside it says which question still needs one. On
+  Paperclip v2026.1221.0 or later a choice question also has **Other**, for an
+  answer in your own words, unless the agent turned that off — the same as
+  Paperclip's own card. Screenshots in an answer still need Paperclip.
 - **Dismiss** beside them, on Paperclip v2026.1106.0 or later. It moves the
   request into the task thread's history, as Paperclip's own Dismiss does:
   nothing is answered or declined, the agent is not woken, and the request can

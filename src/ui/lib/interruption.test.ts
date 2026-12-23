@@ -84,6 +84,8 @@ describe("classifyInterruption", () => {
     expect(classifyInterruption(issue("a", system("resolved")))).toBeNull();
     // The host presents every run in progress as system/working, recovery or not.
     expect(classifyInterruption(issue("a", system("working")))).toBeNull();
+    // v2026.1221.0 quiet waits (a Runner or computer update) carry the observed run's status and stay quiet.
+    expect(classifyInterruption(issue("a", { ...system("working"), observedRunId: "r1", observedRunStatus: "running" }))).toBeNull();
     expect(classifyInterruption(issue("a", waiting("reconnect"), "done"))).toBeNull();
     expect(classifyInterruption(issue("a", waiting("reconnect"), "cancelled"))).toBeNull();
     expect(classifyInterruption(issue("a", null))).toBeNull();

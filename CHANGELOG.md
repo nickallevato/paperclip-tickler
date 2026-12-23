@@ -5,6 +5,15 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Write your own answer to a choice question.** Paperclip v2026.1221.0
+  lets you answer any choice question in your own words unless the agent turned
+  that off, and its card adds an **Other** option for it. Tickler now shows the
+  same **Other**, with the agent's label and placeholder when it gives them,
+  and sends what you write the way Paperclip's card does. A question where the
+  agent turned written answers off, or one from an older Paperclip, looks as it
+  did before. Pasting screenshots into the answer is still Paperclip-only.
+  (PLI-425)
+
 ## 0.26.3
 
 - **Other Paperclip pages do less work for Tickler.** Tickler's stylesheet, and
