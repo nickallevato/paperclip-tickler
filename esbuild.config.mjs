@@ -1,8 +1,9 @@
 import esbuild from "esbuild";
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createPluginBundlerPresets } from "@paperclipai/plugin-sdk/bundlers";
+import { findUnrewritable, restoreSpecifierSpacing, shiftSourceMap } from "./scripts/host-specifiers.mjs";
 
 /**
  * Uses the SDK's bundler presets rather than hand-rolled esbuild options.
@@ -15,7 +16,7 @@ import { createPluginBundlerPresets } from "@paperclipai/plugin-sdk/bundlers";
 const presets = createPluginBundlerPresets({ uiEntry: "src/ui/index.ts" });
 
 /**
- * The UI bundle must NOT be whitespace-minified.
+ * The UI bundle is fully minified, then respaced at its host imports.
  *
  * The host rewrites the bundle's bare specifiers to blob URLs before importing
  * it, and that rewrite is a literal string replace requiring a leading space:
@@ -28,12 +29,18 @@ const presets = createPluginBundlerPresets({ uiEntry: "src/ui/index.ts" });
  * the host silently renders its slot placeholder ("Tickler: Tickler") instead of
  * the page — with no console error pointing at the cause.
  *
- * Identifier and syntax minification are safe and still cut the bundle roughly
- * in half, so they stay on.
+ * Until PLI-427 that meant whitespace minification stayed off, which left the
+ * bundle about a third larger than it needs to be — and it is evaluated on every
+ * host page, because the toolbar button lives in it. Now esbuild writes nothing
+ * itself (`write: false`); the `tickler-host-specifiers` plugin below puts the
+ * two spaces back at each host import (scripts/host-specifiers.mjs), shifts the
+ * source map to match, and fails the build if any host specifier is still in a
+ * form the rewrite would miss.
  */
 presets.esbuild.ui.minifyIdentifiers = true;
 presets.esbuild.ui.minifySyntax = true;
-presets.esbuild.ui.minifyWhitespace = false;
+presets.esbuild.ui.minifyWhitespace = true;
+presets.esbuild.ui.write = false;
 // The compiled utility stylesheet is bundled as a string and injected at
 // runtime (src/ui/styles.ts) — the host loads no plugin CSS of its own.
 presets.esbuild.ui.loader = { ...(presets.esbuild.ui.loader ?? {}), ".css": "text" };
@@ -65,6 +72,27 @@ presets.esbuild.ui.plugins = [
           ? { path: "react-dom", external: true }
           : { path: reactDomCompat },
       );
+    },
+  },  {
+    name: "tickler-host-specifiers",
+    setup(build) {
+      build.onEnd((result) => {
+        if (result.errors.length > 0 || !result.outputFiles) return;
+        const js = result.outputFiles.find((f) => f.path.endsWith(".js"));
+        const map = result.outputFiles.find((f) => f.path.endsWith(".js.map"));
+        const { code, inserts } = restoreSpecifierSpacing(js.text);
+        const misses = findUnrewritable(code);
+        if (misses.length > 0) {
+          return {
+            errors: misses.map((excerpt) => ({
+              text: `host specifier the loader cannot rewrite (needs \` from "x"\` or \`import "x"\`): ${excerpt}`,
+            })),
+          };
+        }
+        for (const f of result.outputFiles) mkdirSync(dirname(f.path), { recursive: true });
+        writeFileSync(js.path, code);
+        if (map) writeFileSync(map.path, shiftSourceMap(map.text, js.text, inserts));
+      });
     },
   },
 ];

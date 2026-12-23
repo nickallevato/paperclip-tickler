@@ -117,8 +117,10 @@ Two causes, both in how the bundle asks for the host's React:
 
 - **Whitespace minification.** The host's rewrite is a literal replace of
   ` from "react"`, with the leading space. `minifyWhitespace` emits
-  `from"react"` and the rewrite misses it. It is off for this reason, and the
-  same test guards it.
+  `from"react"` and the rewrite misses it. The build minifies anyway and then
+  puts the space back at each host import (`scripts/host-specifiers.mjs`); it
+  fails outright if any host import is left in a form the rewrite misses, and
+  the same test checks the built file.
 
 ## "Demo data" badge when you did not ask for it
 
