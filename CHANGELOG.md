@@ -5,6 +5,12 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Other Paperclip pages do less work for Tickler.** Tickler's stylesheet, and
+  the check it runs against every Paperclip style rule, used to load on every
+  page because the toolbar button is there. It now loads when you first open
+  Tickler. The toolbar button has its own small stylesheet and looks the same.
+  (PLI-427)
+
 ## 0.26.2
 
 - **Tickler's browser bundle is about a third smaller.** Every Paperclip page

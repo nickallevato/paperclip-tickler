@@ -45,7 +45,7 @@
   --tickler-ok: #5f8a6e;
   --tickler-wait: #9c8340;
   --tickler-decide: #6e5a9a;
-  --tickler-alarm: #a1564e;
+  --tickler-alarm: #a1564e; /* restated in toolbar-styles.ts (a test keeps them equal) */
   /* Where a routine's colour rests between cycles: present, but receded. */
   --tickler-rest: #86817a;
   /*
