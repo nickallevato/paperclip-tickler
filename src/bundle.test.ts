@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { findUnrewritable } from "../scripts/host-specifiers.mjs";
 
 // Resolved from the project root (vitest's cwd) rather than import.meta.url,
 // which the test transform rewrites.
@@ -18,6 +19,8 @@ const BUNDLE = resolve(process.cwd(), "dist/ui/index.js");
  * The failure mode is nasty: the host silently falls back to its slot
  * placeholder ("Tickler: Tickler") and logs nothing useful, so the page just looks
  * empty. That is exactly what happened when minify was first switched on.
+ * Minify is on again since PLI-427, with the build putting those spaces back
+ * (scripts/host-specifiers.mjs) — this is the check that it did.
  *
  * These tests run against the built artifact, so they only mean something after
  * `pnpm build`.
@@ -31,9 +34,10 @@ describe.skipIf(!existsSync(BUNDLE))("built UI bundle", () => {
     for (const specifier of EXTERNALS) {
       expect(
         source.includes(`from"${specifier}"`),
-        `bundle contains unspaced \`from"${specifier}"\`, which the host's rewriteBareSpecifiers will not rewrite — do not enable minifyWhitespace`,
+        `bundle contains unspaced \`from"${specifier}"\`, which the host's rewriteBareSpecifiers will not rewrite — see scripts/host-specifiers.mjs`,
       ).toBe(false);
     }
+    expect(findUnrewritable(source)).toEqual([]);
   });
 
   it("keeps react and the SDK external rather than bundling a second copy", () => {

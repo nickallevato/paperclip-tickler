@@ -5,6 +5,11 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Tickler's browser bundle is about a third smaller.** Every Paperclip page
+  loads it, because the toolbar button is in it. It is now fully minified:
+  843 KB to 544 KB, or 201 KB to 159 KB compressed. Nothing changes in what you
+  see. (PLI-427)
+
 ## 0.26.1
 
 - **Paused orgs stay on the page.** An org under Paperclip's emergency STOP, or
