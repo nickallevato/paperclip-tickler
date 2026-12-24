@@ -149,7 +149,10 @@ export function failureHint(authKind) {
       "or account name, which stops matching the moment the rename lands. The " +
       "diagnostic below prints npm's own answer and this run's OIDC claims; " +
       "compare them with npmjs.com → the package → Settings → Trusted " +
-      "publishers. Or set the NPM_TOKEN secret."
+      "publishers. Fix the entry rather than adding an NPM_TOKEN secret: " +
+      "trusted publishing is the only credential this package uses, and " +
+      "agents hold no npm token (docs/releases/README.md, Publishing " +
+      "credentials). Once fixed, re-run this workflow for the tag."
     );
   }
   return "";

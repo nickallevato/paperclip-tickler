@@ -213,10 +213,23 @@ pnpm release:publish --tag v<version>          # add --dry-run to rehearse
 ```
 
 It refuses the same things the workflow does, and authenticates with whatever
-`npm login` left in `~/.npmrc` — or, for an agent, with the npm token bound to
-it (see below); the script prints which.
+`npm login` left in `~/.npmrc`; the script prints which. That makes it a
+person's fallback: **agents hold no npm credential** (see below), so an agent
+whose release run failed re-dispatches the workflow for the tag, as in
+[When the publish fails](#when-the-publish-fails-and-the-cut-already-landed),
+rather than publishing from its own machine. The re-run goes through the same
+trusted-publishing path and needs no token.
 
 ## Publishing credentials
+
+**What is in use:** trusted publishing (2 below), and nothing else. Every
+release since it was set up has logged `npm trusted publishing over GitHub
+Actions OIDC — no token involved` — 0.26.4 on 2026-12-23 among them. The
+`NPM_TOKEN` repository secret is not set, and the agents' token
+(`NPM_TOKEN_90_DAY_EXP`, npm token `plica-dev-team-agents`) was left to expire
+on 2026-12-25 and not replaced (PLI-433). Do not create a new token to fix a
+failed publish; fix the trusted-publisher entry, which is what the errors below
+are about.
 
 `scripts/publish-npm.mjs` takes a credential from one of three places, in this
 order, and prints the name of the one it used:
@@ -233,15 +246,16 @@ order, and prints the name of the one it used:
    is how Paperclip delivers the credential to an agent on a release task: its
    secrets arrive under the name they were stored as, so the script knows that
    name rather than an agent copying a token between variables. A Paperclip
-   secret is bound to agents only — it does not reach GitHub Actions, so a tag
-   push still needs the repository secret.
+   secret is bound to agents only — it does not reach GitHub Actions. None of
+   the three is set today; the script still reads them so that adding a token
+   back, if ever wanted, needs no code change.
 2. **Trusted publishing** — npm's [OIDC][trusted] link between the package and
    this workflow. No token exists anywhere: npm accepts the publish because
    GitHub attests that it came from `release.yml` on this repository. Set it up
    once under the package's **Settings → Trusted publishers** on npmjs.com
    (publisher: GitHub Actions, repository `nickallevato/paperclip-tickler`,
-   workflow `release.yml`), and delete `NPM_TOKEN`. This is the preferred
-   arrangement — there is no secret for an agent, a log, or a compromised
+   workflow `release.yml`), and delete `NPM_TOKEN`. This is the arrangement in
+   use, and the preferred one — there is no secret for an agent, a log, or a compromised
    runner to leak, and publishes stay attributable to a specific workflow run.
 3. **`~/.npmrc`** — an interactive `npm login`. Local runs only; the script
    refuses to fall back to it unattended.
@@ -259,8 +273,9 @@ failed publish, but they are worth recognising:
 - **`ENEEDAUTH` — "You need to authorize this machine using `npm adduser`"**, in
   a workflow run. Nothing is wrong with the machine. No `NPM_TOKEN` was set, so
   the job fell to trusted publishing, and npm only honours that once the package
-  lists this workflow under **Trusted publishers**. Configure it there, or set
-  the repository secret.
+  lists this workflow under **Trusted publishers**. Configure it there — not by
+  setting the repository secret, which would put back the long-lived token this
+  arrangement exists to avoid.
 
   The same error also means "the entry exists but does not match this run", and
   the two cases are indistinguishable — not only from `ENEEDAUTH`, but from the
