@@ -59,6 +59,8 @@ import {
   hasInlineInteraction,
 } from "./TicklerInteractionActions";
 import { isClaimable } from "../lib/audience";
+import { isReviewDecisionCandidate } from "../lib/review-decision";
+import { TicklerReviewDecision } from "./TicklerReviewDecision";
 import { TicklerClaimButton } from "./TicklerClaimButton";
 import { TicklerInterruptionChip } from "./TicklerInterruptionChip";
 import { TicklerKindGlyph } from "./TicklerKindGlyph";
@@ -438,6 +440,16 @@ export function TicklerQueueItemRow({
         inline = (
           <TicklerInteractionActions
             item={item.item}
+            headline={title}
+            onActed={onActed}
+          />
+        );
+      else if (isReviewDecisionCandidate(item.item))
+        inline = (
+          <TicklerReviewDecision
+            item={item.item}
+            href={href}
+            companyId={company.id}
             headline={title}
             onActed={onActed}
           />
