@@ -5,6 +5,15 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Approve or request changes on a review from the row.** On Paperclip
+  v2026.1221.0 or later, a review row has **Decide**. It opens the task's
+  review or approval step when you are the reviewer: write a decision note,
+  then **Approve** or **Request changes**. Tickler sends the same guarded
+  request as Paperclip's decision card, so a stale tab or double click can't
+  land on a later step or round; if the review moved on, nothing is recorded
+  and the dialog says so. Stalled reviews, reviews waiting on an approval, and
+  any review on an older Paperclip keep their link to the task. (PLI-425)
+
 ## 0.26.4
 
 - **Write your own answer to a choice question.** Paperclip v2026.1221.0

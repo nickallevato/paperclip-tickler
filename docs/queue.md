@@ -165,6 +165,18 @@ company:
   Paperclip v2026.1221.0 or later a choice question also has **Other**, for an
   answer in your own words, unless the agent turned that off — the same as
   Paperclip's own card. Screenshots in an answer still need Paperclip.
+- **Decide** on a review, on Paperclip v2026.1221.0 or later. It opens the
+  task's review or approval step: write a decision note (Paperclip needs one
+  for both choices), then **Approve** or **Request changes**. Request changes
+  only shows when there is someone to hand the work back to. Tickler sends the
+  same request as Paperclip's own decision card, tied to the exact step and
+  round you saw, so a stale tab or a double click can't land on a later one. If
+  the review moved on, or you are no longer the reviewer, nothing is recorded
+  and the dialog says **This review moved on**. If the step isn't waiting on
+  you, or Paperclip is too old to guard the decision, the dialog points you to
+  the task instead. Stalled reviews and reviews waiting on an approval keep
+  **Open ↗**. Paperclip's own inbox sends normal reviews to the task's
+  decision card; Tickler puts that card on the row.
 - **Dismiss** beside them, on Paperclip v2026.1106.0 or later. It moves the
   request into the task thread's history, as Paperclip's own Dismiss does:
   nothing is answered or declined, the agent is not woken, and the request can
