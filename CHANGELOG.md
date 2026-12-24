@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.27.0
+
 - **Approve or request changes on a review from the row.** On Paperclip
   v2026.1221.0 or later, a review row has **Decide**. It opens the task's
   review or approval step when you are the reviewer: write a decision note,
