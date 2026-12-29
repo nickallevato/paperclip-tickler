@@ -22,8 +22,8 @@
 One page that answers "what needs me, across every org, right now" — and lets you say *when*
 you will deal with each thing — instead of visiting each org's dashboard in turn.
 
-- ⚡ **Answer in place.** Approve, reject, reply, pick an option on an agent's question — right on
-  the row.
+- ⚡ **Answer in place.** Approve, reject, reply, pick an option on an agent's question, sign off
+  or send back a review — right on the row.
 - 🗓️ **Decide by.** Say *when* you'll deal with each item — Today, This week, Whenever — and the
   queue sorts itself. It's Paperclip's own decision triage, so the dates follow you there.
 - 🔢 **Today's count on every page.** Tickler's button in the top bar counts what arrived
@@ -58,7 +58,9 @@ same link lives behind the **?** in the Tickler page header.
 and confirmations awaiting a response, blockers, failed runs, overdue heartbeats, routine
 exceptions, and tasks whose work is stopped until you act (reconnect an account, choose a model,
 assign an agent). Actions are inline — Approve, Reject, Reply, answer a question, choose on a
-confirmation — so you rarely need to open the org at all. A row's title opens it, and **Reject**
+confirmation — so you rarely need to open the org at all. On Paperclip v2026.1221.0 or later a
+review waiting on you has **Decide**: write a note, then **Approve** or **Request changes**
+([Acting on an item](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/queue.md#acting-on-an-item)). A row's title opens it, and **Reject**
 asks twice, because a rejected approval cannot be undone. On Paperclip v2026.1106.0 or later, a
 question you would rather not answer yet can be **Dismissed** into the task's history, where it
 stays answerable; a question dismissed anywhere, here or in Paperclip, stops counting as needing
