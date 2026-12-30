@@ -158,8 +158,12 @@ export function hardNavigate(to: string): void {
 let shownCompanyId: string | null = null;
 let arrivalWatchers = 0;
 
-/** How long the host gets to follow the URL before the page is reloaded. */
-export const COMPANY_ARRIVAL_MS = 600;
+/**
+ * How long the host gets to follow the URL before the page is reloaded. The
+ * host loads its pages lazily and keeps the old one up until the new one is
+ * ready, so this has to outlast a first visit on a slow connection.
+ */
+export const COMPANY_ARRIVAL_MS = 3_000;
 
 /**
  * Reports which company the host is showing. Called by the toolbar button,
