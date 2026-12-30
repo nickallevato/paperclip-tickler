@@ -4,7 +4,7 @@ import { TicklerErrorBoundary } from "./components/TicklerErrorBoundary";
 import { TicklerMark } from "./components/TicklerMark";
 import { useTicklerToolbarBadge } from "./components/useTicklerToolbarBadge";
 import { buildCompanyPath, useHostNavigate, useOptionalCompany } from "./host/shims";
-import { toolbarBadgeLabel, toolbarBadgeText } from "./lib/toolbar-badge";
+import { toolbarBadgeLabel } from "./lib/toolbar-badge";
 import { ensureToolbarStyles } from "./toolbar-styles";
 
 /**
@@ -19,7 +19,8 @@ import { ensureToolbarStyles } from "./toolbar-styles";
  * wrapper, so this renders its own compact button rather than bare content
  * (unlike the sidebarPanel zone, which supplies a bordered card frame).
  *
- * It carries the Today count (PLI-367), so it owns a query cache of its own:
+ * It carries the Today count (PLI-367) — shown as the ticklet on its mark
+ * (PLI-442), spelled out in its label — so it owns a query cache of its own:
  * the page's lives inside the page, and this is mounted outside it.
  *
  * It also owns its styles (PLI-427): the page sheet is not injected until
@@ -53,6 +54,7 @@ function TicklerToolbarLink({ context }: TicklerToolbarButtonProps) {
   const href = buildCompanyPath(prefix, "tickler");
   const { count } = useTicklerToolbarBadge();
   const label = toolbarBadgeLabel(count);
+  const waiting = count != null && count.today > 0;
 
   return (
     <a
@@ -71,19 +73,11 @@ function TicklerToolbarLink({ context }: TicklerToolbarButtonProps) {
       aria-label={label}
       data-tickler-toolbar=""
     >
-      <TicklerMark />
+      {/* The ticklet is the badge (PLI-442): it stands up out of the folder
+          when something arrived today. The link's label carries the count,
+          and the overdue count with it. */}
+      <TicklerMark waiting={waiting} />
       <span data-tickler-toolbar-label="">Tickler</span>
-      {count && count.today > 0 && (
-        // Neutral until something in it is overdue: the alarm colour means
-        // the same here as on the board. The link's label carries the number.
-        <span
-          aria-hidden="true"
-          data-tickler-today={count.today}
-          data-overdue={count.overdue > 0 || undefined}
-        >
-          {toolbarBadgeText(count.today)}
-        </span>
-      )}
     </a>
   );
 }

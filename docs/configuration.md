@@ -160,12 +160,13 @@ poll that finds the condition still true.
 
 ## Toolbar badge
 
-The Tickler button in the breadcrumb bar carries a small number: how many items
-arrived today, since local midnight, across the orgs you have not hidden — the
-same rule as the queue's **Today** [age chip](queue.md). An item counts whether
-or not it has a decide-by yet; snoozed items do not count. It is grey, and turns
-red when anything in those orgs is overdue, whenever it arrived; above nine it
-reads `9+`. Hover the button (or ask a screen reader) for the exact count.
+When anything has arrived today, the Tickler mark on the breadcrumb-bar button
+grows an amber tab (the ticklet) out of the back of its folder. "Today" is since
+local midnight, across the orgs you have not hidden, by the same rule as the
+queue's **Today** [age chip](queue.md). An item counts whether or not it has a
+decide-by yet; snoozed items do not count. Hover the button (or ask a screen
+reader) for the count, and for how many items in those orgs are overdue,
+whenever they arrived.
 On Paperclip v2026.1214.0 or later it counts only items addressed to you, as
 Need-you does: [Unassigned and Company](queue.md#for-you-unassigned-and-company)
 items are left out.
@@ -179,7 +180,7 @@ all: the fixture is never counted. See
 [Troubleshooting](troubleshooting.md#the-toolbar-buttons-count-is-off-or-missing).
 
 Switch it in the **gear** panel under **Toolbar badge**: **Today count** (the
-default) or **Off**. Off stops the button fetching anything, not just the number.
+default) or **Off**. Off stops the button fetching anything, not just the ticklet.
 
 ## Kiosk mode
 

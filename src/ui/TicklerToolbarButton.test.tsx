@@ -74,19 +74,29 @@ describe("TicklerToolbarButton arrived-today count", () => {
   it("counts what arrived today across the orgs the board shows, decide-by or not, and names it in the label", async () => {
     const { container } = render(<TicklerToolbarButton context={{ companyPrefix: "LIOA" }} />);
     await screen.findByRole("link", { name: "Tickler — 2 new today" });
-    const pill = container.querySelector("[data-tickler-today]");
-    expect(pill).toHaveTextContent("2");
-    expect(pill).not.toHaveAttribute("data-overdue");
+    // The ticklet on the mark is the badge (PLI-442); there is no number pill.
+    expect(container.querySelector("[data-tickler-ticklet]")).not.toBeNull();
+    expect(container.querySelector("[data-tickler-mark]")).toHaveAttribute("data-waiting", "true");
+    expect(container.querySelector("[data-tickler-today]")).toBeNull();
     // Archived orgs are never fetched, as on the board.
     expect(mockAttentionApi.list.mock.calls.map(([id]) => id).sort()).toEqual(["c1", "c2"]);
   });
 
-  it("turns alarm-coloured when anything is overdue, whenever it arrived", async () => {
+  it("names anything overdue in the label, whenever it arrived", async () => {
     feeds.c2 = [row("2000-01-01", OLD)];
     const { container } = render(<TicklerToolbarButton />);
     await screen.findByRole("link", { name: "Tickler — 1 new today (1 overdue)" });
-    expect(container.querySelector("[data-tickler-today]")).toHaveAttribute("data-overdue", "true");
+    expect(container.querySelector("[data-tickler-ticklet]")).not.toBeNull();
     feeds.c2 = [row("today"), row(null, OLD)];
+  });
+
+  it("draws no ticklet when nothing arrived today", async () => {
+    mockAttentionApi.list.mockImplementation(async () => ({ items: [row(null, OLD)] }));
+    const { container } = render(<TicklerToolbarButton />);
+    await waitFor(() => expect(mockAttentionApi.list).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(container.querySelector("[data-tickler-ticklet]")).toBeNull();
+    expect(screen.getByRole("link", { name: "Tickler — all orgs" })).toBeInTheDocument();
   });
 
   it("skips hidden orgs", async () => {
@@ -96,7 +106,7 @@ describe("TicklerToolbarButton arrived-today count", () => {
     expect(mockAttentionApi.list).toHaveBeenCalledTimes(1);
   });
 
-  it("shows no number rather than a low one when an org's feed fails", async () => {
+  it("shows no ticklet rather than a guess when an org's feed fails", async () => {
     mockAttentionApi.list.mockImplementation(async (id: string) => {
       if (id === "c2") throw new Error("boom");
       return { items: feeds[id] ?? [] };
@@ -104,7 +114,7 @@ describe("TicklerToolbarButton arrived-today count", () => {
     const { container } = render(<TicklerToolbarButton />);
     await waitFor(() => expect(mockAttentionApi.list).toHaveBeenCalledWith("c2"));
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(container.querySelector("[data-tickler-today]")).toBeNull();
+    expect(container.querySelector("[data-tickler-ticklet]")).toBeNull();
     expect(screen.getByRole("link", { name: "Tickler — all orgs" })).toBeInTheDocument();
   });
 
@@ -114,7 +124,7 @@ describe("TicklerToolbarButton arrived-today count", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(mockCompaniesApi.list).not.toHaveBeenCalled();
     expect(mockAttentionApi.list).not.toHaveBeenCalled();
-    expect(container.querySelector("[data-tickler-today]")).toBeNull();
+    expect(container.querySelector("[data-tickler-ticklet]")).toBeNull();
 
     act(() => {
       localStorage.setItem("tickler.toolbarBadge", "today");

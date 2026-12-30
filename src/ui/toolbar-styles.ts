@@ -34,10 +34,9 @@ export const TOOLBAR_CSS = `
 [data-tickler-toolbar]:focus-visible{outline:2px solid var(--ring)}
 [data-tickler-error="chip"]{color:var(--tickler-alarm);border-color:var(--tickler-alarm);border-color:color-mix(in oklab,var(--tickler-alarm) 40%,transparent)}
 [data-tickler-toolbar]>svg,[data-tickler-error="chip"]>svg{height:calc(${SPACING} * 3.5);width:calc(${SPACING} * 3.5);flex-shrink:0}
+[data-tickler-toolbar]>svg{height:calc(${SPACING} * 4);width:calc(${SPACING} * 4)}
 [data-tickler-toolbar-label]{display:none}
 @media (min-width:40rem){[data-tickler-toolbar-label]{display:inline}}
-[data-tickler-today]{display:inline-grid;height:calc(${SPACING} * 4);min-width:calc(${SPACING} * 4);place-items:center;border-radius:calc(infinity * 1px);padding-inline:${SPACING};font-size:10.5px;line-height:1;font-weight:var(--font-weight-semibold, 600);font-variant-numeric:tabular-nums;background-color:var(--muted);color:var(--foreground)}
-[data-tickler-today][data-overdue]{background-color:var(--tickler-alarm);background-color:color-mix(in oklab,var(--tickler-alarm) 20%,transparent);color:var(--tickler-alarm)}
 `;
 
 /** Injects the toolbar sheet once per document; a hot-reloaded bundle replaces its text. */
