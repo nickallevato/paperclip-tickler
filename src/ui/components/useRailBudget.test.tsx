@@ -133,6 +133,7 @@ function Rail({
     // The host's scrolling box, which is what the hook measures the rail
     // against — not the window.
     <div data-rail="port" style={{ overflowY: "auto" }}>
+      <div data-rail="board">
       <div
         ref={railRef}
         data-rail="rail"
@@ -144,6 +145,7 @@ function Rail({
       >
         {pane("orgs", orgRows)}
         {pane("portfolio", projectRows)}
+      </div>
       </div>
     </div>
   );
@@ -223,6 +225,45 @@ describe("useRailBudget", () => {
     expect(pane(scrolled, "portfolio").dataset.demoted).toBe("false");
     // Unstuck only for the read: the class's `sticky` is back in charge after.
     expect(rail.style.position).toBe("");
+  });
+
+  // Each probe forces the whole page to lay out four times. Run after every
+  // render, that was most of a half-second freeze on opening the board.
+  it("probes the layout again only when the geometry around the rail changes", () => {
+    let railTop = 118;
+    teardown.push(stubGeometry(632, 0, 32, 24));
+    const board = document.createElement("div");
+    document.body.appendChild(board);
+    const root = createRoot(board);
+    const draw = (projectRows: number) => act(() => root.render(<Rail orgRows={12} projectRows={projectRows} />));
+    teardown.push(() => {
+      act(() => root.unmount());
+      board.remove();
+    });
+    draw(11);
+    // `insetBelow` is the only reader of `scrollHeight`.
+    const probes = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get");
+    draw(9);
+    draw(7);
+    expect(probes).not.toHaveBeenCalled();
+
+    // Something above the board grew: the briefing strip, a banner.
+    const top = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetTop")!;
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset.rail === "board" || this.dataset.rail === "rail" ? railTop : 0;
+      },
+    });
+    draw(8);
+    expect(probes).toHaveBeenCalledTimes(1);
+    draw(9);
+    expect(probes).toHaveBeenCalledTimes(1);
+    railTop = 60;
+    draw(10);
+    expect(probes).toHaveBeenCalledTimes(2);
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", top);
+    probes.mockRestore();
   });
 
   it("pins each pane to a header plus whole rows", () => {

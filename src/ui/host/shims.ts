@@ -6,7 +6,7 @@
  * equivalent capabilities. Keeping the original hook names and return shapes
  * here means the ported components stay close to verbatim.
  */
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import {
   useHostContext,
   useHostNavigation,
@@ -66,8 +66,8 @@ export type OptionalCompany = {
  *
  * The host's version also exposes `setSelectedCompanyId`, which plugin UI
  * cannot reach. Nothing needs it: the only caller was TicklerLink's company-flip
- * workaround, and cross-company navigation now goes through `hardNavigate`,
- * which lets the host re-derive the company from the URL on remount.
+ * workaround, and cross-company navigation now goes through
+ * `navigateAcrossCompanies`, which lets the host follow the URL.
  *
  * On a plugin page the host context always carries the company whose prefix is
  * in the URL, so this is non-null in practice; the optional shape is kept so
@@ -111,9 +111,8 @@ export type NewIssueDefaults = {
  * it. So instead of a button that silently does nothing, this navigates to the
  * target company's issues page, where the ticket can be created.
  *
- * Panes are cross-company by nature, so this reuses TicklerLink's rule: a
- * different company means a full document load, because the host will not
- * re-sync the selected company from the URL after a manual switch.
+ * Panes are cross-company by nature, so this reuses TicklerLink's rule for a
+ * different company: `navigateAcrossCompanies`.
  */
 export function useDialogActions() {
   const nav = useHostNavigation();
@@ -125,7 +124,7 @@ export function useDialogActions() {
       const target = buildCompanyPath(prefix, "issues");
 
       if (defaults.companyId && company && company.selectedCompanyId !== defaults.companyId) {
-        hardNavigate(target);
+        navigateAcrossCompanies(nav, target, defaults.companyId);
         return;
       }
       nav.navigate(target);
@@ -142,22 +141,6 @@ export function buildCompanyPath(prefix: string | null | undefined, path: string
 }
 
 /**
- * Navigate to a path under another company, with a full document load.
- *
- * This must NOT use SPA navigation. `shouldSyncCompanySelectionFromRoute`
- * (host: ui/src/lib/company-selection.ts) returns false whenever
- * `selectionSource === "manual"` and a company is already selected, and
- * `CompanyContext` only resets that back to `"bootstrap"` inside its
- * default-pick effect, which early-returns once a company is set. So after any
- * manual company switch, SPA navigation to a different prefix leaves the
- * sidebar and switcher pointing at the old company for the rest of the
- * session.
- *
- * A document load remounts the app, which restores correct route-driven
- * company sync without patching host code. Switching companies is a heavyweight
- * context change anyway, so the reload is honest rather than wasteful.
- */
-/**
  * Only same-origin, root-relative paths may be handed to the browser. Paths
  * are built from server data (attention `subject.href`, issue identifiers),
  * so a malformed or hostile value must not become an off-site redirect.
@@ -171,8 +154,63 @@ export function hardNavigate(to: string): void {
   window.location.assign(to);
 }
 
-export function navigateToCompanyPath(prefix: string | null | undefined, path: string): void {
-  hardNavigate(buildCompanyPath(prefix, path));
+/** The company the host's chrome is showing, as the toolbar button last saw it. */
+let shownCompanyId: string | null = null;
+let arrivalWatchers = 0;
+
+/** How long the host gets to follow the URL before the page is reloaded. */
+export const COMPANY_ARRIVAL_MS = 600;
+
+/**
+ * Reports which company the host is showing. Called by the toolbar button,
+ * which the host keeps mounted on every page, so it outlives the Tickler page
+ * a cross-company link navigates away from.
+ */
+export function useCompanyArrivalWatch(): void {
+  const { companyId } = useHostContext();
+  useEffect(() => {
+    shownCompanyId = companyId;
+  }, [companyId]);
+  useEffect(() => {
+    arrivalWatchers += 1;
+    return () => {
+      arrivalWatchers -= 1;
+    };
+  }, []);
+}
+
+/**
+ * Navigate to a path under another company, in-app where the host allows it.
+ *
+ * A host that treats every plugin path as belonging to the current company
+ * resolves `/OTHER/issues` to `/ACME/OTHER/issues`; there the only way across is
+ * a full document load.
+ *
+ * The host normally selects the company in the URL. Some versions stop doing
+ * that once the reader has used the company switcher
+ * (`shouldSyncCompanySelectionFromRoute` returns false while the selection
+ * source is "manual"), which would leave the sidebar on the old company. So the
+ * arrival is checked: if the chrome has not followed, the page reloads, which
+ * always restores it. With nothing mounted to do the checking, it is a full
+ * document load from the start.
+ */
+export function navigateAcrossCompanies(
+  nav: { navigate: (to: string) => void; resolveHref: (to: string) => string },
+  to: string,
+  companyId: string,
+): void {
+  if (!isSafeLocalPath(to)) return;
+  if (arrivalWatchers === 0 || nav.resolveHref(to) !== to) {
+    hardNavigate(to);
+    return;
+  }
+  const prefix = to.split("/")[1];
+  nav.navigate(to);
+  window.setTimeout(() => {
+    // Gone somewhere else since: that navigation is not this one's to correct.
+    if (window.location.pathname.split("/")[1] !== prefix) return;
+    if (shownCompanyId !== companyId) window.location.reload();
+  }, COMPANY_ARRIVAL_MS);
 }
 
 /** Same-company navigation stays a normal SPA transition via the host router. */

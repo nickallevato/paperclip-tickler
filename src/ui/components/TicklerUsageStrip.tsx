@@ -31,6 +31,15 @@ export function TicklerUsageStrip({
   const pitch = WIDTH / count;
   // A one-unit gap at 24 bars, proportionally wider at 8.
   const barWidth = pitch - Math.max(1, pitch * 0.2);
+  const bars = series.hours.map((hour, index) => ({
+    hour,
+    x: index * pitch,
+    height: hour.fresh > 0 && scale > 0 ? Math.max(MIN_BAR, (hour.fresh / scale) * HEIGHT) : 0,
+  }));
+  const idle = bars
+    .filter(({ height }) => height === 0)
+    .map(({ x }) => `M${x} ${HEIGHT - 0.5}h${barWidth}v0.5h${-barWidth}z`)
+    .join("");
   return (
     <svg
       role="img"
@@ -40,23 +49,20 @@ export function TicklerUsageStrip({
       data-usage-strip
       className={cn("h-5 shrink-0", className)}
     >
-      {series.hours.map((hour, index) => {
-        const x = index * pitch;
-        const height =
-          hour.fresh > 0 && scale > 0 ? Math.max(MIN_BAR, (hour.fresh / scale) * HEIGHT) : 0;
-        return (
-          <g key={hour.startMs} data-usage-hour>
-            <title>{usageHourTitle(hour)}</title>
-            {/* Full-height hit area, so the hover title works on an empty hour too. */}
-            <rect x={x} y={0} width={pitch} height={HEIGHT} fill="transparent" />
-            {height > 0 ? (
-              <rect data-usage-bar x={x} y={HEIGHT - height} width={barWidth} height={height} className="fill-tickler-live/80" />
-            ) : (
-              <rect x={x} y={HEIGHT - 0.5} width={barWidth} height={0.5} className="fill-muted-foreground/30" />
-            )}
-          </g>
-        );
-      })}
+      {/* The board draws one of these per org, so its element count matters: the
+          empty hours' ticks share one path instead of taking a rect each. */}
+      <path data-usage-idle d={idle} className="fill-muted-foreground/30" />
+      {bars.map(({ hour, x, height }) =>
+        height > 0 ? (
+          <rect key={hour.startMs} data-usage-bar x={x} y={HEIGHT - height} width={barWidth} height={height} className="fill-tickler-live/80" />
+        ) : null,
+      )}
+      {/* Full-height hit areas on top, so the hover title works on an empty hour too. */}
+      {bars.map(({ hour, x }) => (
+        <rect key={hour.startMs} data-usage-hour x={x} y={0} width={pitch} height={HEIGHT} fill="transparent">
+          <title>{usageHourTitle(hour)}</title>
+        </rect>
+      ))}
     </svg>
   );
 }

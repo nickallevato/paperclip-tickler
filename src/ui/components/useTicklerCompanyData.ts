@@ -139,7 +139,7 @@ export function recordInteraction(queryClient: QueryClient, issueId: string, int
   );
 }
 
-const LIVE = { refetchInterval: ticklerRefetchInterval, staleTime: 4_000 } as const;
+const LIVE = { refetchInterval: ticklerRefetchInterval, staleTime: 14_000 } as const;
 const BRISK = { refetchInterval: TICKLER_FREEZE ? false : 15_000, staleTime: 14_000 } as const;
 const STEADY = { refetchInterval: TICKLER_FREEZE ? false : 30_000, staleTime: 29_000 } as const;
 const SLOW = { refetchInterval: TICKLER_FREEZE ? false : 60_000, staleTime: 59_000 } as const;

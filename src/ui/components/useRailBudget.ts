@@ -99,6 +99,36 @@ function insetBelow(rail: HTMLElement, port: HTMLElement): number {
   return Math.max(0, inset);
 }
 
+/** `offsetTop` summed up to the page. Reads only. */
+function pageTop(from: HTMLElement): number {
+  let top = 0;
+  for (let el: HTMLElement | null = from; el; el = el.offsetParent as HTMLElement | null) top += el.offsetTop;
+  return top;
+}
+
+/**
+ * Everything the two probes above can depend on, read without writing.
+ *
+ * `offsetWithin` and `insetBelow` each change a style, read the layout back and
+ * undo it, twice over: four forced layouts of the whole page. Measured after
+ * every render, that was most of the half second the page froze for on opening.
+ * Their answers only move when the scrolling box is resized, something above
+ * the board changes height, or something under it does, so the probes run again
+ * only when this string changes. The board is asked rather than the rail: the
+ * rail is `sticky`, so its own offset moves with the scroll.
+ */
+function probeKey(rail: HTMLElement, port: HTMLElement): string {
+  const board = rail.parentElement;
+  const parts = [port.clientWidth, port.clientHeight];
+  if (board) parts.push(pageTop(board) - pageTop(port));
+  for (let el = board; el && el !== port; el = el.parentElement) {
+    for (let next = el.nextElementSibling; next; next = next.nextElementSibling) {
+      parts.push((next as HTMLElement).offsetHeight ?? 0);
+    }
+  }
+  return parts.join(",");
+}
+
 /**
  * A box's real height, fractions and all.
  *
@@ -171,6 +201,8 @@ export function useRailBudget(specs: readonly TicklerRailPaneSpec[]): {
     totals: string;
     metrics: Record<string, TicklerRailPaneMetrics>;
   } | null>(null);
+  // The last answer the probes gave, and what it was measured against.
+  const probed = useRef<{ port: HTMLElement; rail: HTMLElement; key: string; head: number; tail: number } | null>(null);
   const [budget, setBudget] = useState<TicklerRailBudget>(() => unbudgeted(specs));
   // False until the rail has been looked at, which is the wide layout's answer
   // and also the one frame before the first measurement. Wrong for that frame
@@ -188,6 +220,7 @@ export function useRailBudget(specs: readonly TicklerRailPaneSpec[]): {
     if (getComputedStyle(rail).display === "contents") {
       rail.style.height = "";
       rail.style.maxHeight = "";
+      probed.current = null;
       setNarrow(true);
       setBudget((current) => {
         const next = unbudgeted(specs);
@@ -214,11 +247,15 @@ export function useRailBudget(specs: readonly TicklerRailPaneSpec[]): {
     // measured rail answers to the measurement. Lifted before the probe too, or
     // it would cap the probe and `insetBelow` would read the cap back.
     rail.style.maxHeight = port ? "none" : "";
-    const head = port ? Math.max(GUTTER, offsetWithin(rail, port)) : 0;
+    const key = port ? probeKey(rail, port) : "";
+    const known = probed.current;
+    const same = known !== null && known.port === port && known.rail === rail && known.key === key;
+    const head = same ? known.head : port ? Math.max(GUTTER, offsetWithin(rail, port)) : 0;
     // What is under the rail is measured, not assumed to match `head`: the
     // board's `p-6` leaves 24px down there and the rail used to keep 16, so the
     // page scrolled 8px over nothing whenever the rail outgrew the queue.
-    const tail = port ? insetBelow(rail, port) : 0;
+    const tail = same ? known.tail : port ? insetBelow(rail, port) : 0;
+    probed.current = port ? { port, rail, key, head, tail } : null;
     const band = port ? Math.max(0, port.clientHeight - head - tail) : 0;
     rail.style.height = band > 0 ? `${band}px` : "";
     if (band <= 0) rail.style.maxHeight = "";
