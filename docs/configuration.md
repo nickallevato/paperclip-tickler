@@ -44,7 +44,7 @@ docs is demo mode with nothing else done to it.
 Two switches:
 
 - **`?demo=1`** on the Tickler URL. Sticks for the rest of the browser session, so
-  Tickler's cross-company links (which do a full document load) stay in demo.
+  Tickler's cross-company links stay in demo, even when they reload the page.
   `?demo=0` leaves. This is the switch to reach for mid-demonstration.
 - **The Demo mode checkbox** on the settings page above. This is the durable
   one. Changing the checkbox drops any remembered `?demo=` override, so the

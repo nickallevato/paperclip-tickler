@@ -58,7 +58,7 @@ export function useDraftSaver(key: string, value: unknown, empty: boolean) {
  *
  * Tickler hits this by design rather than by accident: the queue re-derives
  * every poll, so answering a question inside a dialog resolves the underlying
- * attention item, which removes its row on the next 5s refresh and takes the
+ * attention item, which removes its row on the next refresh and takes the
  * open dialog down with it.
  *
  * Only acts when no modal is actually left on the page, so it can never fight

@@ -234,9 +234,11 @@ This is a known Paperclip core defect, not a Tickler bug. After any manual compa
 switch, an in-app navigation to a different company prefix does not re-sync the
 host's selected company.
 
-Tickler works around it by doing a full page load for every cross-company hop, so
-you should not hit it from the queue's Open links. If you do hit it elsewhere,
-reload the page.
+Tickler works around it. Its cross-company links do a full page load, or, on a
+Paperclip that lets plugins link across companies, open in-app and reload only if
+the sidebar has not followed within three seconds. So the queue's Open links
+should not leave you with the wrong sidebar for longer than that. If you hit it
+elsewhere, reload the page.
 
 ## `pnpm test` fails on a fresh clone
 

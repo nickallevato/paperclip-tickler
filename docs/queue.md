@@ -203,10 +203,10 @@ mid-sentence does not lose what you have written. A typed answer is sent
 exactly as written, spaces and line breaks included; only a blank one counts as
 empty.
 
-Cross-company links do a **full page load** rather than an in-app transition.
-That is deliberate and is a workaround for a core defect: an in-app hop across
-company prefixes leaves the host's sidebar pointing at the previous company for
-the rest of the session.
+Cross-company links open in-app on a Paperclip that lets plugins link across
+companies. If the host's sidebar has not followed within three seconds, Tickler
+reloads the page to correct it. On any other Paperclip they do a **full page
+load**, because the host would read the path as a page of the current company.
 
 ## Handled this week
 
