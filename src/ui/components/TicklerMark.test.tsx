@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
-import { TicklerMark } from "./TicklerMark";
+import { TICKLET_COLOR, TicklerMark } from "./TicklerMark";
 
 describe("TicklerMark", () => {
   it("draws both faces of the fold in currentColor, the right one held back", () => {
@@ -13,7 +13,20 @@ describe("TicklerMark", () => {
     // text colour it sits beside through hover and dark mode.
     expect(paths.map((path) => path.getAttribute("fill"))).toEqual(["currentColor", "currentColor"]);
     expect(paths[0].getAttribute("fill-opacity")).toBeNull();
-    expect(paths[1].getAttribute("fill-opacity")).toBe("0.42");
+    expect(paths[1].getAttribute("fill-opacity")).toBe("0.52");
+    expect(container.querySelector("svg")).not.toHaveAttribute("data-waiting");
+  });
+
+  it("stands the amber ticklet up out of the folder when something is waiting", () => {
+    const { container } = render(<TicklerMark waiting />);
+    const ticklet = container.querySelector("[data-tickler-ticklet]");
+    expect(ticklet).not.toBeNull();
+    // The one fixed colour in the mark: the brand amber, the same in either theme.
+    expect(ticklet).toHaveAttribute("fill", TICKLET_COLOR);
+    expect(container.querySelector("svg")).toHaveAttribute("data-waiting", "true");
+    // The folder itself is unchanged, so the button does not shift when it toggles.
+    const faces = [...container.querySelectorAll("path:not([data-tickler-ticklet])")];
+    expect(faces.map((path) => path.getAttribute("fill"))).toEqual(["currentColor", "currentColor"]);
   });
 
   it("is decorative, and sizes to its class rather than to a parent", () => {
@@ -27,6 +40,6 @@ describe("TicklerMark", () => {
     // an unsized instance from filling its parent.
     expect(svg).toHaveAttribute("width", "24");
     expect(svg).toHaveAttribute("height", "24");
-    expect(svg).toHaveAttribute("viewBox", "0 0 24 24");
+    expect(svg).toHaveAttribute("viewBox", "0 0 100 100");
   });
 });

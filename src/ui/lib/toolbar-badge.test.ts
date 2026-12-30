@@ -5,7 +5,6 @@ import {
   countToolbarToday,
   normalizeToolbarBadgeSetting,
   toolbarBadgeLabel,
-  toolbarBadgeText,
 } from "./toolbar-badge";
 
 // Thursday 17 September 2026, 12:00 local.
@@ -79,12 +78,6 @@ describe("countToolbarToday", () => {
 });
 
 describe("toolbar badge text", () => {
-  it("caps the pill at 9+", () => {
-    expect(toolbarBadgeText(1)).toBe("1");
-    expect(toolbarBadgeText(9)).toBe("9");
-    expect(toolbarBadgeText(10)).toBe("9+");
-  });
-
   it("puts the full count in the label, and says nothing extra at zero", () => {
     expect(toolbarBadgeLabel(null)).toBe("Tickler — all orgs");
     expect(toolbarBadgeLabel({ today: 0, overdue: 0 })).toBe("Tickler — all orgs");

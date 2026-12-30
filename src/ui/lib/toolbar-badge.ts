@@ -75,12 +75,10 @@ export function countToolbarToday(
   return count;
 }
 
-/** The pill's text: the count, capped so the button never grows past two digits. */
-export function toolbarBadgeText(today: number): string {
-  return today > 9 ? "9+" : String(today);
-}
-
-/** The button's accessible name, which carries the count the pill shows. */
+/**
+ * The button's accessible name and tooltip. The ticklet on the mark only says
+ * "something arrived today" (PLI-442); this is where the count lives.
+ */
 export function toolbarBadgeLabel(count: TicklerTodayCount | null): string {
   if (!count || count.today === 0) return "Tickler — all orgs";
   const overdue = count.overdue > 0 ? ` (${count.overdue} overdue)` : "";

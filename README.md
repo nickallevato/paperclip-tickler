@@ -109,7 +109,7 @@ top with a ▶ to run it now (press twice; it links the issue the run made).
 **In the header** — the gear names the version you are on, offers the newer one in place
 when npm can install it (or an earlier one, under **Install an earlier version**; just after a
 release it says [**Publishing…**](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#version-and-updates) until npm catches up), holds the [token thresholds](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#token-thresholds) that colour the spend
-figures, and sets the **[Toolbar badge](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#toolbar-badge)** — **Today count** or **Off** — for the number on
+figures, and sets the **[Toolbar badge](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#toolbar-badge)** — **Today count** or **Off** — for the ticklet on
 Tickler's button; the bell turns on browser [alerts](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#alerts) for the edges worth knowing about (an org going
 red, a critical item arriving); the expand control is [kiosk mode](https://github.com/nickallevato/paperclip-tickler/blob/main/docs/configuration.md#kiosk-mode), for a wall display. On a phone the
 panes stack into one column, and **Pane order** in the header lets you drag them into the order

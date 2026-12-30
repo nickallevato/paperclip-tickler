@@ -5,6 +5,13 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **The ticklet is the toolbar badge.** The Tickler mark is redrawn from the
+  new artwork: an open folder that fills its square. When something arrived
+  today, an amber tab stands up out of the back of the folder, where the
+  button used to show a number pill. The count, and how many are overdue, is
+  in the button's tooltip and accessible name. The **Toolbar badge** setting
+  still turns it off. (PLI-442)
+
 ## 0.27.0
 
 - **Approve or request changes on a review from the row.** On Paperclip
