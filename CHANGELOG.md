@@ -5,6 +5,16 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+- **Opening Tickler freezes the page for about half as long.** The rail measured
+  itself after every render, and each measurement laid the whole page out four
+  times over. It now measures again only when something around it changes size,
+  the queue draws its first screen before the rest, and the token strips use
+  fewer elements.
+- **Links to another org open without a page reload**, on a Paperclip that lets
+  plugins link across orgs. On any other, they reload the page as before.
+- **Fewer requests.** Company summary, live runs and the attention feed refresh
+  every 15 seconds instead of every 5.
+
 ## 0.28.0
 
 - **The ticklet is the toolbar badge.** The Tickler mark is redrawn from the

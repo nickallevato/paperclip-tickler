@@ -232,8 +232,7 @@ tab**:
 
 | Every | What |
 | --- | --- |
-| 5s | Company summary, live runs, attention feed. |
-| 15s | Approvals. |
+| 15s | Company summary, live runs, attention feed, approvals. |
 | 30s | Agents. |
 | 60s | Issues, projects, routines. |
 | 5m | Token spend. |

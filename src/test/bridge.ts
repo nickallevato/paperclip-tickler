@@ -15,6 +15,7 @@ export type TestBridgeOverrides = {
   companyId?: string | null;
   companyPrefix?: string | null;
   navigate?: (to: string, options?: unknown) => void;
+  resolveHref?: (to: string) => string;
   toast?: (input: unknown) => string | null;
 };
 
@@ -43,7 +44,7 @@ export function installTestBridge(overrides: TestBridgeOverrides = {}): TestBrid
   };
 
   const navigation = {
-    resolveHref: (to: string) => to,
+    resolveHref: overrides.resolveHref ?? ((to: string) => to),
     navigate,
     linkProps: (to: string) => ({ href: to }),
   };

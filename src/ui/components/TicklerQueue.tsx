@@ -66,6 +66,7 @@ import { TicklerInterruptionChip } from "./TicklerInterruptionChip";
 import { TicklerKindGlyph } from "./TicklerKindGlyph";
 import { TicklerListControls } from "./TicklerListControls";
 import { TicklerLink } from "./TicklerLink";
+import { useAfterFirstPaint } from "./useAfterFirstPaint";
 import { useApprovalDecision } from "./useApprovalDecision";
 import type { TicklerTriageAction } from "./useQueueTriage";
 
@@ -672,6 +673,9 @@ export function TicklerQueueItemRow({
   );
 }
 
+/** About one tall screen of rows: what the queue draws before the first paint. */
+const FIRST_PAINT_ROWS = 12;
+
 /**
  * The "Needs you" rail: every item across every company, grouped Now / Soon /
  * Later (or by company), each with its action inline. Later starts folded —
@@ -743,6 +747,17 @@ export function TicklerQueue({
       [group.key]: !(current[group.key] ?? defaultOpen(group)),
     }));
   const urgent = summary.now + summary.soon;
+
+  // Rows past the first screen wait for the first paint. The group headers keep
+  // their full counts throughout, so nothing is held back silently.
+  const painted = useAfterFirstPaint();
+  let seats = painted ? Infinity : FIRST_PAINT_ROWS;
+  const seated = groups.map((group) => {
+    if (!isOpen(group)) return [];
+    const items = group.items.slice(0, seats);
+    seats -= items.length;
+    return items;
+  });
 
   return (
     <aside
@@ -871,7 +886,7 @@ export function TicklerQueue({
                 : "Nothing needs you right now."}
           </p>
         )}
-        {groups.map((group) => {
+        {groups.map((group, index) => {
           const open = isOpen(group);
           return (
             <section
@@ -927,7 +942,7 @@ export function TicklerQueue({
               </button>
               {open && (
                 <ul className="flex flex-col">
-                  {group.items.map((item) => {
+                  {seated[index]!.map((item) => {
                     const company = companiesById[item.companyId];
                     if (!company) return null;
                     return (

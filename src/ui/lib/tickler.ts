@@ -274,7 +274,7 @@ export const TICKLER_FREEZE = false;
 
 export function ticklerRefetchInterval(): number | false {
   if (TICKLER_FREEZE) return false;
-  return typeof document !== "undefined" && document.visibilityState === "hidden" ? 30_000 : 5_000;
+  return typeof document !== "undefined" && document.visibilityState === "hidden" ? 60_000 : 15_000;
 }
 
 export function selectCeo(agents: Agent[]): Agent | undefined {

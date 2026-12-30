@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TicklerErrorBoundary } from "./components/TicklerErrorBoundary";
 import { TicklerMark } from "./components/TicklerMark";
 import { useTicklerToolbarBadge } from "./components/useTicklerToolbarBadge";
-import { buildCompanyPath, useHostNavigate, useOptionalCompany } from "./host/shims";
+import { buildCompanyPath, useCompanyArrivalWatch, useHostNavigate, useOptionalCompany } from "./host/shims";
 import { toolbarBadgeLabel } from "./lib/toolbar-badge";
 import { ensureToolbarStyles } from "./toolbar-styles";
 
@@ -49,6 +49,7 @@ type TicklerToolbarButtonProps = { context?: { companyPrefix?: string | null } }
 
 function TicklerToolbarLink({ context }: TicklerToolbarButtonProps) {
   const nav = useHostNavigate();
+  useCompanyArrivalWatch();
   const company = useOptionalCompany();
   const prefix = context?.companyPrefix ?? company?.companyPrefix ?? null;
   const href = buildCompanyPath(prefix, "tickler");
