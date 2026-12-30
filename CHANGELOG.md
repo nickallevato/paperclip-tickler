@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.28.0
+
 - **The ticklet is the toolbar badge.** The Tickler mark is redrawn from the
   new artwork: an open folder that fills its square. When something arrived
   today, an amber tab stands up out of the back of the folder, where the
