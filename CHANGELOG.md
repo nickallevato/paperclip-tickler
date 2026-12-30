@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.28.1
+
 - **Opening Tickler freezes the page for about half as long.** The rail measured
   itself after every render, and each measurement laid the whole page out four
   times over. It now measures again only when something around it changes size,

@@ -3,6 +3,7 @@
 One page per version, written for someone deciding whether to upgrade: what
 changed, what it means for them, and anything they have to do by hand.
 
+- [0.28.1](0.28.1.md) — opening Tickler freezes the page for about half as long; links to another org open without a page reload; fewer requests.
 - [0.28.0](0.28.0.md) — the ticklet is the toolbar badge.
 - [0.27.0](0.27.0.md) — approve or request changes on a review from the row.
 - [0.26.4](0.26.4.md) — write your own answer to a choice question.
