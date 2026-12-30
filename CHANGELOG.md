@@ -5,6 +5,8 @@ Short-form. The reader-facing write-up for each version is in
 
 ## Unreleased
 
+## 0.28.2
+
 - **A slow first link to another org no longer risks an extra reload.** Tickler
   gives Paperclip three seconds to show the new org, up from 0.6, before it
   reloads the page to correct the sidebar.
